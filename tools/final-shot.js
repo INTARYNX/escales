@@ -1,0 +1,28 @@
+'use strict';
+const { chromium } = require('/usr/local/lib/node_modules/playwright');
+const base = process.argv[2] || 'http://127.0.0.1:8099';
+(async () => {
+  const b = await chromium.launch();
+  const p = await b.newPage({ viewport: { width: 390, height: 900 }, deviceScaleFactor: 2 });
+  p.on('pageerror', (e) => console.log('ERR', e.message));
+  p.on('console', (m) => { if (m.type() === 'error') console.log('CONSOLE', m.text()); });
+  await p.goto(base + '/');
+  await p.fill('#j-name', 'Minute');
+  await p.evaluate(() => { document.querySelector('#join details').open = true; }); await p.fill('#j-salon', 'final-' + Date.now().toString(36));
+  await p.evaluate(() => { const s = document.createElement('select'); s.id = 'j-duree'; s.hidden = true; document.body.appendChild(s); const o = document.createElement('option'); o.value = '1'; o.textContent = '1 min'; s.appendChild(o); s.value = '1'; });
+  await p.click('#j-go'); await p.click('#tabs [data-tab="cabin"]');
+  await p.waitForSelector('#join.off', { state: 'attached' });
+  await p.waitForTimeout(1200);
+  await p.click('#paper button[data-act="buyship"][data-ship="caboteur"]');
+  await p.waitForTimeout(800);
+  console.log('avant:', await p.locator('#final').evaluate((el) => el.classList.contains('on')));
+  await p.waitForSelector('#final.on', { timeout: 75000 });
+  await p.waitForTimeout(400);
+  console.log('FINAL:', (await p.textContent('#final')).replace(/\s+/g, ' ').slice(0, 320));
+  await p.screenshot({ path: 'shots/full-final.png' });
+  await p.click('#final-continue');
+  await p.waitForTimeout(1300);
+  console.log('apres continuer, final on ?', await p.locator('#final').evaluate((el) => el.classList.contains('on')));
+  await b.close();
+  console.log('final ok');
+})().catch((e) => { console.error(e.message); process.exit(1); });

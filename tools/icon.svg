@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#101a3f"/><stop offset=".55" stop-color="#4a2a66"/><stop offset="1" stop-color="#c2506a"/></linearGradient>
+    <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe58a"/><stop offset=".5" stop-color="#ffb04a"/><stop offset="1" stop-color="#f4583f"/></linearGradient>
+    <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f5a7c"/><stop offset="1" stop-color="#0a1c3c"/></linearGradient>
+    <linearGradient id="hl" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1a2747"/><stop offset="1" stop-color="#35507e"/></linearGradient>
+    <linearGradient id="hr" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#16213f"/><stop offset="1" stop-color="#0b1228"/></linearGradient>
+    <linearGradient id="fun" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f0644a"/><stop offset=".45" stop-color="#d8412f"/><stop offset="1" stop-color="#8e2320"/></linearGradient>
+    <clipPath id="up"><rect width="512" height="356"/></clipPath>
+  </defs>
+  <rect width="512" height="512" fill="url(#sky)"/>
+  <g clip-path="url(#up)">
+    <circle cx="256" cy="226" r="168" fill="url(#sun)"/>
+    <g fill="#8c3c68"><rect y="262" width="512" height="5"/><rect y="286" width="512" height="8"/><rect y="312" width="512" height="11"/><rect y="340" width="512" height="16"/></g>
+    <!-- hors du soleil, les fentes reprennent le ciel -->
+    <path fill="url(#sky)" fill-rule="evenodd" d="M0 0H512V512H0ZM256 58a168 168 0 1 0 .01 0Z"/>
+  </g>
+  <rect y="356" width="512" height="156" fill="url(#sea)"/>
+  <g fill="#ffb560"><rect x="104" y="366" width="304" height="7" rx="3.5"/><rect x="78" y="388" width="82" height="7" rx="3.5" opacity=".85"/><rect x="352" y="388" width="82" height="7" rx="3.5" opacity=".85"/><rect x="112" y="450" width="288" height="7" rx="3.5" opacity=".6"/><rect x="166" y="474" width="180" height="7" rx="3.5" opacity=".4"/></g>
+  <!-- cheminée, mât -->
+  <path d="M253 88h6v34h-6zM226 80h60v9h-60zM242 104h28v5h-28z" fill="#14203f"/>
+  <path d="M216 118H296L300 190H212Z" fill="url(#fun)"/><path d="M216 118H296L297 138H215Z" fill="#14182c"/><path d="M214 152H298L298.600 164H213.400Z" fill="#fff3d6"/>
+  <!-- passerelle -->
+  <rect x="172" y="206" width="168" height="66" fill="#fbf1dc"/><rect x="256" y="206" width="84" height="66" fill="#d9c8b4"/>
+  <path d="M146 176H366V212H146Z" fill="#fffaf0"/><path d="M256 176H366V212H256Z" fill="#e6d8c6"/>
+  <g fill="#1d3a5f"><rect x="158" y="185" width="26" height="17" rx="2"/><rect x="192" y="185" width="26" height="17" rx="2"/><rect x="226" y="185" width="26" height="17" rx="2"/><rect x="260" y="185" width="26" height="17" rx="2"/><rect x="294" y="185" width="26" height="17" rx="2"/><rect x="328" y="185" width="26" height="17" rx="2"/></g>
+  <rect x="140" y="170" width="232" height="8" rx="3" fill="#d8412f"/>
+  <!-- coque, de face -->
+  <path d="M130 238Q190 262 256 240V424Q206 418 186 404Q164 330 130 238Z" fill="url(#hl)"/>
+  <path d="M382 238Q322 262 256 240V424Q306 418 326 404Q348 330 382 238Z" fill="url(#hr)"/>
+  <path d="M130 238Q190 262 256 240Q322 262 382 238L378.500 249Q322 274 256 252Q190 274 133.500 249Z" fill="#fff3d6"/>
+  <path d="M174.500 366Q214 380 256 380V424Q206 418 186 404Z" fill="#e24a34"/><path d="M337.500 366Q298 380 256 380V424Q306 418 326 404Z" fill="#a52a26"/>
+  <g fill="none" stroke="#f2cf7a" stroke-width="6" stroke-linecap="round"><path d="M200 296V326M188 316Q200 336 212 316"/><path d="M312 296V326M300 316Q312 336 324 316"/></g>
+  <!-- moustache d'étrave -->
+  <path d="M256 396Q232 418 190 416Q150 414 116 434Q160 428 196 438Q232 446 256 430Q280 446 316 438Q352 428 396 434Q362 414 322 416Q280 418 256 396Z" fill="#fff8ea"/>
+</svg>

@@ -1,0 +1,73 @@
+/* Parcours fonctionnel sur un serveur rapide (jour de 6 s) : node tools/e2e.js [base] */
+'use strict';
+const { chromium } = require('/usr/local/lib/node_modules/playwright');
+const base = process.argv[2] || 'http://127.0.0.1:8098';
+(async () => {
+  const browser = await chromium.launch();
+  const page = await browser.newPage({ viewport: { width: 420, height: 900 } });
+  page.on('pageerror', (e) => console.log('[pageerror]', e.message));
+  page.on('console', (m) => { if (m.type() === 'error') console.log('[console]', m.text()); });
+  await page.goto(base + '/');
+  await page.fill('#j-name', 'Capitaine');
+  await page.fill('#j-company', 'Ligne du Nord');
+  await page.selectOption('#j-home', 'hambourg');
+  await page.evaluate(() => { document.querySelector('#join details').open = true; }); await page.fill('#j-salon', 'essai');
+  await page.evaluate(() => { document.querySelector('#join details').open = true; }); await page.evaluate(() => document.getElementById('j-pace').add(new Option('vif', 'vif'))); await page.selectOption('#j-pace', 'vif');
+  await page.click('#j-go'); await page.click('#tabs [data-tab="cabin"]');
+  await page.waitForSelector('#join.off', { state: 'attached', timeout: 5000 });
+  await page.waitForTimeout(1200);
+  const txt = async (sel) => (await page.textContent(sel)).replace(/\s+/g, ' ');
+  console.log('1. fondation :', await txt('#hud'), '|', (await txt('#chalk')).slice(0, 80));
+  // acheter un caboteur
+  await page.click('#paper button[data-act="buyship"][data-ship="caboteur"]');
+  await page.waitForTimeout(1000);
+  console.log('2. navire    :', await txt('#hud'));
+  // fréter une offre qui tient dans la cale
+  await page.click('.clipboard [data-panel="freight"]');
+  await page.waitForTimeout(500);
+  const offers = page.locator('#paper button[data-act="charter"]');
+  const n = await offers.count();
+  console.log('3. offres    :', n, '|', (await txt('#paper')).slice(0, 220));
+  await offers.first().click();
+  await page.waitForTimeout(900);
+  console.log('4. affrété   :', (await txt('#chalk')).slice(0, 180));
+  await page.click('.clipboard [data-panel="sail"]');
+  await page.waitForTimeout(500);
+  console.log('5. départ    :', (await txt('#paper')).slice(0, 200));
+  await page.click('#paper button[data-act="sail"]');
+  await page.waitForTimeout(500);
+  console.log('5b. sortie   :', await txt('#pilot-title'), '| remorqueurs :', await txt('#pilot-tug'));
+  await page.click('#pilot-tug');
+  await page.waitForTimeout(2600);
+  console.log('6. en mer    :', (await txt('#chalk')).slice(0, 160));
+  await page.click('#tabs button[data-view="map"]');
+  await page.waitForTimeout(1800);
+  await page.screenshot({ path: 'shots/ui-e2e-map.png' });
+  await page.waitForTimeout(7000);
+  await page.click('#tabs button[data-tab="cabin"]');
+  await page.waitForTimeout(700);
+  console.log('7. arrivée   :', (await txt('#chalk')).slice(0, 80), '|', await txt('#hud'));
+  // le navire attend devant le port : il faut accoster à la barre (manuel : « Entering a Harbor »)
+  await page.waitForSelector('#paper [data-enter]', { timeout: 60000 });
+  await page.click('#paper [data-enter]');
+  await page.waitForTimeout(500);
+  console.log('7b. entrée  :', await txt('#pilot-title'), '|', await txt('#pilot-msg'));
+  await page.click('#pilot-tug');
+  await page.waitForTimeout(2200);
+  console.log('7c. à quai   :', (await txt('#chalk')).slice(0, 80), '|', await txt('#hud'));
+  // ravitaillement + journal
+  await page.click('.clipboard [data-panel="fuel"]');
+  await page.waitForTimeout(500);
+  console.log('8. soute     :', (await txt('#paper')).slice(0, 180));
+  await page.click('.clipboard [data-panel="crew"]');
+  await page.waitForTimeout(500);
+  console.log('9. journal   :', (await txt('#paper')).slice(0, 420));
+  await page.click('#radio button[data-act="emote"][data-k="coucou"]');
+  await page.fill('#say', 'bonjour les amis');
+  await page.click('#send');
+  await page.waitForTimeout(1200);
+  console.log('10. chat     :', (await txt('#paper')).includes('bonjour les amis'));
+  await page.screenshot({ path: 'shots/ui-e2e-crew.png' });
+  await browser.close();
+  console.log('e2e ok');
+})().catch((e) => { console.error(e.message); process.exit(1); });
