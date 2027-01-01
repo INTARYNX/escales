@@ -283,7 +283,7 @@
     const fr = st.frame;
     if (st.x <= fr.w && st.y >= fr.y - 2 && st.y <= fr.y + fr.h + 2) {
       st.over = 'ok';
-      st.msg = st.kind === 'sand' ? M('Hauts-fonds franchis sans toucher le fond !')
+      st.msg = st.kind === 'sand' ? M('Bancs de sable passés sans toucher !')
         : st.hits ? M('Champ traversé avec ') + st.hits + ' choc' + (st.hits > 1 ? 's' : '') + M(' : la coque a trinqué.') : M('Champ traversé sans toucher la glace !');
       return;
     }

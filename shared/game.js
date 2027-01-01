@@ -86,12 +86,12 @@
   ];
   // textes et dégâts par champ (glaces, hauts-fonds)
   const ICE = { log: 'ice', engine: 'ice', hit: ICE_HIT, miss: ICE_MISS, sea: M('Glace : il faut être en mer.'), none: M('Pas d\'icebergs sur cette route.'), notYet: M('Le champ d\'icebergs n\'est pas encore en vue.'), already: M('Le champ d\'icebergs est déjà passé.'),
-    where: M('dans le champ d\'icebergs'), okText: M('traverse le champ d\'icebergs à la barre'), clean: M(' sans toucher la glace.'), failText: M('renonce dans le champ d\'icebergs : les remorqueurs prennent le relais'),
+    where: M('dans le champ d\'icebergs'), okText: M('traverse les icebergs en pilotant'), clean: M(' sans toucher la glace.'), failText: M('renonce dans le champ d\'icebergs : les remorqueurs prennent le relais'),
     ignoredTug: M('champ d\'icebergs traversé par les remorqueurs'), ignored: M('champ d\'icebergs passé sans pilote') };
-  const SHOAL = { log: 'shoal', engine: 'sand', hit: SHOAL_HIT, miss: SHOAL_MISS, sea: M('Hauts-fonds : il faut être en mer.'), none: M('Pas de hauts-fonds sur cette route.'), notYet: M('Les hauts-fonds ne sont pas encore en vue.'), already: M('Les hauts-fonds sont déjà passés.'),
-    where: M('dans les hauts-fonds'), okText: M('passe les hauts-fonds à la barre'), clean: M(' sans toucher le fond.'), failText: M('renonce dans les hauts-fonds : les remorqueurs prennent le relais'),
+  const SHOAL = { log: 'shoal', engine: 'sand', hit: SHOAL_HIT, miss: SHOAL_MISS, sea: M('Bancs de sable : il faut être en mer.'), none: M('Pas de bancs de sable sur cette route.'), notYet: M('Les bancs de sable ne sont pas encore en vue.'), already: M('Les bancs de sable sont déjà passés.'),
+    where: M('entre les bancs de sable'), okText: M('passe entre les bancs de sable en pilotant'), clean: M(' sans toucher le fond.'), failText: M('abandonne entre les bancs de sable : les remorqueurs prennent le relais'),
     aground: M('s\'échoue sur un banc de sable : coque endommagée, les remorqueurs dégagent le navire'),
-    ignoredTug: M('hauts-fonds passés par les remorqueurs'), ignored: M('hauts-fonds passés sans pilote') };
+    ignoredTug: M('bancs de sable passés avec les remorqueurs'), ignored: M('bancs de sable passés sans pilote') };
   // Difficulté : coûts d'exploitation, intérêts, patience des employés
   const DIFFS = table({
     debutant: { label: M('Débutant'), opex: 0.8,  interest: 0.003, theftDays: 4 },
@@ -541,7 +541,7 @@
       p.visited[home] = 1;
       this.players[p.id] = p;
       this.order.push(p.id);
-      this.addLog('join', p, p.name + M(' fonde ') + p.company + M(' à ') + PORT[p.port].name + M(' (pavillon) avec ') + this.capital + M(' pièces. Reste à acheter un navire au courtier.'));
+      this.addLog('join', p, p.name + M(' fonde ') + p.company + M(' à ') + PORT[p.port].name + M(' (port d\'attache) avec ') + this.capital + M(' pièces. Reste à acheter un navire.'));
       this.rev++;
       return { ok: true, id: p.id, token: p.token, resumed: false };
     }
@@ -604,17 +604,17 @@
 
     charter(p, offerId, now) {
       const s = this.shipOf(p);
-      if (!s) return fail(M('Achète d\'abord un navire au courtier.'));
-      if (s.laidUp) return fail(M('Navire désarmé : réarme-le avant de signer un fret.'));
-      if (s.trip) return fail(M('En mer : pas de fret à signer.'));
-      if (s.time) return fail(M('Fret au temps en cours : termine-le avant de signer un voyage.'));
+      if (!s) return fail(M('Achète d\'abord un navire.'));
+      if (s.laidUp) return fail(M('Navire au repos : remets-le en service avant de choisir une cargaison.'));
+      if (s.trip) return fail(M('En mer, tu ne peux pas choisir de cargaison.'));
+      if (s.time) return fail(M('Navire loué : termine la location avant de prendre une cargaison.'));
       let o = null;
       const offers = this.offers(s.port);
       for (let i = 0; i < offers.length; i++) if (offers[i].id === offerId) o = offers[i];
-      if (!o) return fail(M('Offre de fret inconnue ou expirée.'));
+      if (!o) return fail(M('Cette cargaison n\'est plus proposée.'));
       if (o.qty > shipCap(s)) return fail(M('Trop lourd pour ta cale : ') + o.qty + M(' t à charger pour ') + shipCap(s) + M(' t de capacité.'));
       const old = s.contract;
-      if (old && old.good === o.good && old.to === o.to && old.qty === o.qty) return fail(M('Ce fret est déjà à toi.'));
+      if (old && old.good === o.good && old.to === o.to && old.qty === o.qty) return fail(M('Cette cargaison est déjà à toi.'));
       const adv = s.contract && s.contract.advance || 0;   // une avance déjà reçue suit le nouveau contrat
       s.contract = { good: o.good, to: o.to, qty: o.qty, rate: o.rate, total: o.total, danger: !!GOOD[o.good].danger };
       // la cale se remplit dès que le quai est libre. Le délai court au départ, ou au plus tard 24 h après le chargement (staries)
@@ -624,7 +624,7 @@
       const free = s.quarantine ? this.epoch + (s.quarantine.until - 1) * this.dayMs : 0;
       if (o.limit) { s.contract.limit = o.limit; s.contract.due = Math.max(t0 + hrs, free) + Math.round((o.limit + (this.quick ? 0 : LAY_DAYS)) * this.dayMs); }
       if (adv) s.contract.advance = adv;
-      this.addLog('charter', p, who(p, s) + M(' affrète ') + o.qty + M(' t ') + ofGood(o.good) + M(' pour ') + PORT[o.to].name + M(' : fret ') + o.total + M(' pièces') + (o.limit ? M(', à livrer en ') + fmtDays(o.limit) : '') + '.' + (s.load ? M(' Chargement : ') + fmtDays(hrs / this.dayMs) + (s.unload ? M(', après le déchargement') : '') + '.' : '') + (GOOD[o.good].danger ? M(' Marchandise dangereuse.') : ''));
+      this.addLog('charter', p, who(p, s) + M(' prend ') + o.qty + M(' t ') + ofGood(o.good) + M(' pour ') + PORT[o.to].name + M(' : payé ') + o.total + M(' pièces') + (o.limit ? M(', à livrer en ') + fmtDays(o.limit) : '') + '.' + (s.load ? M(' Chargement : ') + fmtDays(hrs / this.dayMs) + (s.unload ? M(', après le déchargement') : '') + '.' : '') + (GOOD[o.good].danger ? M(' Marchandise dangereuse.') : ''));
       return { ok: true, total: o.total };
     }
 
@@ -643,7 +643,7 @@
     }
     refit(p, s, cond) {
       s.cond = Math.max(s.cond, cond);
-      if (s.rats) { s.rats = null; this.addLog('rats', p, who(p, s) + M(' : la révision a chassé les rats de la cale.')); }
+      if (s.rats) { s.rats = null; this.addLog('rats', p, who(p, s) + M(' : la réparation a chassé les rats de la cale.')); }
     }
     // le travail des dockers : à l'heure dite, le fret débarqué est payé et la cale est pleine
     quayWork(p, s, now) {
@@ -652,16 +652,16 @@
       if (s.unload && now >= s.unload.until) { const u = s.unload; s.unload = null; s.ready = u.until; this.landed(p, s, u); this.rev++; }
       if (s.load && now >= s.load.until) {
         s.ready = s.load.until; s.load = null; this.rev++;
-        if (s.contract) this.addLog('charter', p, who(p, s) + M(' a fini de charger ') + s.contract.qty + M(' t ') + ofGood(s.contract.good) + M(' à ') + PORT[s.port].name + M(' : prêt à appareiller pour ') + PORT[s.contract.to].name + '.');
+        if (s.contract) this.addLog('charter', p, who(p, s) + M(' a fini de charger ') + s.contract.qty + M(' t ') + ofGood(s.contract.good) + M(' à ') + PORT[s.port].name + M(' : prêt à partir pour ') + PORT[s.contract.to].name + '.');
       }
     }
     // manuel : « After unloading his cargo, the captain is credited with the agreed amount »
     landed(p, s, u) {
       const f = finOf(p), c = u.cargo, total = u.total; let kept = '';
       p.money += total; p.stats.profit += total; f.freight += total;
-      if (c.advance) { const back = Math.min(c.advance, p.money); p.money -= back; f.repay += back; if (c.advance > back) p.debt = (p.debt || 0) + c.advance - back; kept = M(' Avance du courtier retenue : ') + c.advance + M(' pièces.'); }
-      if (c.agent) kept += M(' Commission de l\'agent : ') + Math.round(total * AGENT.fee) + M(' pièces.');
-      this.addLog('unload', p, who(p, s) + M(' débarque ') + c.qty + M(' t ') + ofGood(c.good) + M(' à ') + PORT[s.port].name + ' : +' + total + M(' pièces de fret.') + kept);
+      if (c.advance) { const back = Math.min(c.advance, p.money); p.money -= back; f.repay += back; if (c.advance > back) p.debt = (p.debt || 0) + c.advance - back; kept = M(' Avance remboursée : ') + c.advance + M(' pièces.'); }
+      if (c.agent) kept += M(' Part de l\'agent : ') + Math.round(total * AGENT.fee) + M(' pièces.');
+      this.addLog('unload', p, who(p, s) + M(' débarque ') + c.qty + M(' t ') + ofGood(c.good) + M(' à ') + PORT[s.port].name + ' : +' + total + M(' pièces.') + kept);
       if (c.agent) this.charge(p, Math.round(total * AGENT.fee), 'agent');
       const race = this.race();
       if (race.port === s.port && !race.winner) {
@@ -673,15 +673,15 @@
 
     charterTime(p, offerId, now) {
       const s = this.shipOf(p);
-      if (!s) return fail(M('Achète d\'abord un navire au courtier.'));
-      if (s.laidUp) return fail(M('Navire désarmé : réarme-le avant de signer un fret.'));
-      if (s.trip) return fail(M('En mer : pas de fret à signer.'));
-      if (s.contract) return fail(M('Un fret à bord : débarque-le ou abandonne-le avant un fret au temps.'));
-      if (s.time) return fail(M('Un fret au temps est déjà en cours.'));
+      if (!s) return fail(M('Achète d\'abord un navire.'));
+      if (s.laidUp) return fail(M('Navire au repos : remets-le en service avant de choisir une cargaison.'));
+      if (s.trip) return fail(M('En mer, tu ne peux pas choisir de cargaison.'));
+      if (s.contract) return fail(M('Une cargaison est à bord : livre-la avant de louer le navire.'));
+      if (s.time) return fail(M('Ce navire est déjà loué.'));
       const o = this.timeOffer(s.port);
-      if (!o || o.id !== offerId) return fail(M('Offre de fret au temps inconnue ou expirée.'));
+      if (!o || o.id !== offerId) return fail(M('Cette offre de location n\'est plus valable.'));
       s.time = { rate: o.rate, days: o.days, left: o.days, paid: 0 };
-      this.addLog('charter', p, who(p, s) + M(' signe un fret au temps à ') + PORT[s.port].name + ' : ' + o.rate + M(' pièces par tonne et par jour pendant ') + o.days + M(' jours (') + fmtDays(o.days) + M('). Seuls les jours en mer sont payés.'));
+      this.addLog('charter', p, who(p, s) + M(' est loué à un client à ') + PORT[s.port].name + ' : ' + o.rate + M(' pièces par tonne et par jour pendant ') + o.days + M(' jours (') + fmtDays(o.days) + M('). Seuls les jours en mer sont payés.'));
       return { ok: true };
     }
 
@@ -689,13 +689,13 @@
     // Partagé par l'appareillage et par la manœuvre de sortie : on ne fait jamais payer
     // les remorqueurs pour une sortie qui n'aura pas lieu (revue M1).
     sailCheck(p, s, to, now, knots) {
-      if (!s) return M('Achète d\'abord un navire au courtier.');
-      if (s.laidUp) return M('Navire désarmé : réarme-le d\'abord.');
+      if (!s) return M('Achète d\'abord un navire.');
+      if (s.laidUp) return M('Navire au repos : remets-le d\'abord en service.');
       if (s.trip) return M('Tu es déjà en mer.');
       const day = this.dayOf(now);
-      if (s.quarantine && s.quarantine.until > day) return M('Le navire est en quarantaine (fièvre) jusqu\'au jour ') + s.quarantine.until + M(' : il ne peut pas appareiller.');
-      if (s.yard && now < s.yard.until) return M('Au chantier : encore ') + fmtDays((s.yard.until - now) / this.dayMs) + '.';
-      if (s.bunker && now < s.bunker.until) return M('Ravitaillement en cours : encore ') + fmtDays((s.bunker.until - now) / this.dayMs) + '.';
+      if (s.quarantine && s.quarantine.until > day) return M('Le navire est en quarantaine (fièvre) jusqu\'au jour ') + s.quarantine.until + M(' : il ne peut pas partir.');
+      if (s.yard && now < s.yard.until) return M('En réparation : encore ') + fmtDays((s.yard.until - now) / this.dayMs) + '.';
+      if (s.bunker && now < s.bunker.until) return M('Plein en cours : encore ') + fmtDays((s.bunker.until - now) / this.dayMs) + '.';
       if (s.unload && now < s.unload.until) return M('Déchargement en cours : encore ') + fmtDays((s.unload.until - now) / this.dayMs) + '.';
       if (s.load && now < s.load.until && !(to && s.contract && s.contract.to !== to)) return M('Chargement en cours : encore ') + fmtDays((s.load.until - now) / this.dayMs) + '.';
       if (to != null) {   // null : simple contrôle avant la manœuvre de sortie
@@ -704,7 +704,7 @@
         const md = shipModel(s);
         const plan = planTrip(this.seed, p.id, s.uid, s.trips || 0, day, s.port, to, shipSpeed(s), md.conso, knots);
         if (!plan) return M('Aucune route directe vers ce port.');
-        if (s.fuel < plan.need) return M('Soute insuffisante : il faut ') + plan.need + M(' unités pour ce voyage (il reste ') + Math.floor(s.fuel) + M('). Ravitaille-toi.');
+        if (s.fuel < plan.need) return M('Pas assez de carburant : il faut ') + plan.need + M(' unités pour ce voyage (il reste ') + Math.floor(s.fuel) + M('). Fais le plein.');
       }
       return null;
     }
@@ -719,7 +719,7 @@
       p.money += fee;
       const f = finOf(p);
       if (f.tugs != null) f.tugs = Math.max(0, f.tugs - fee);
-      this.addLog('tugs', p, p.name + M(' est remboursé des ') + fee + M(' pièces des remorqueurs : l\'appareillage était finalement impossible.'));
+      this.addLog('tugs', p, p.name + M(' est remboursé des ') + fee + M(' pièces des remorqueurs : le départ était finalement impossible.'));
       return fee;
     }
 
@@ -733,7 +733,7 @@
       const plan = planTrip(this.seed, p.id, s.uid, s.trips || 0, day, s.port, to, shipSpeed(s), md.conso, knots);
       let cargo = null;
       if (s.contract && s.contract.to === to) { cargo = s.contract; if (cargo.limit) cargo.due = Math.min(cargo.due, now + Math.round(cargo.limit * this.dayMs)); }
-      else if (s.contract) { this.addLog('charter', p, p.name + M(' appareille sans son fret : le contrat pour ') + PORT[s.contract.to].name + M(' est abandonné.')); this.dropContract(p, s); }
+      else if (s.contract) { this.addLog('charter', p, p.name + M(' part sans sa cargaison : le contrat pour ') + PORT[s.contract.to].name + M(' est abandonné.')); this.dropContract(p, s); }
       s.fuel -= plan.need;
       const prem = cover ? MONDE.warPremium(this.seed, day, s.port, to, shipValue(s)) : 0;
       if (prem > 0) this.charge(p, prem, 'spend');
@@ -864,26 +864,26 @@
       if (fx.sink || (fx.hull > 0 && s.cond - fx.hull < 18)) {
         if (fx.money < 0) this.charge(p, -fx.money, 'repair');
         if (fx.rep) p.rep = (p.rep || 0) + fx.rep;
-        return this.sink(p, s, now, tr, (mate ? M('sans ordre, le second a choisi « ') + I18N.lower(fx.label) + ' ». ' : '') + fx.text, !!ins);
+        return this.sink(p, s, now, tr, (mate ? M('sans ordre, ton second a choisi « ') + I18N.lower(fx.label) + ' ». ' : '') + fx.text, !!ins);
       }
       if (fx.hull) {
         const was = s.cond; s.cond = Math.min(100, Math.max(25, s.cond - fx.hull));
         if (ins && was > s.cond) { const back = Math.round(md.price * (was - s.cond) / 100 * REPAIR); p.money += back; finOf(p).extra += back; notes.push(M('coque −') + (was - s.cond) + M(' %, l\'assurance rembourse ') + back + M(' pièces')); }
         else if (was > s.cond) notes.push(M('coque −') + (was - s.cond) + ' %');
       }
-      if (fx.cargo && s.contract) { const was = s.contract.total; s.contract.total = Math.round(was * (1 - fx.cargo / 100)); notes.push(M('fret −') + (was - s.contract.total) + M(' pièces')); }
+      if (fx.cargo && s.contract) { const was = s.contract.total; s.contract.total = Math.round(was * (1 - fx.cargo / 100)); notes.push(M('paiement −') + (was - s.contract.total) + M(' pièces')); }
       if (fx.money < 0) {
         const cost = -fx.money;
         if (ins) notes.push(M('l\'assurance paie les ') + cost + M(' pièces')); else { this.charge(p, cost, ev.id === 'sec' ? 'fuel' : 'repair'); notes.push('−' + cost + M(' pièces')); }
       } else if (fx.money > 0) { p.money += fx.money; p.stats.profit += fx.money; finOf(p).extra += fx.money; notes.push('+' + fx.money + M(' pièces')); }
-      if (fx.rep) { p.rep = (p.rep || 0) + fx.rep; notes.push((fx.rep > 0 ? '+' : '−') + Math.abs(fx.rep) + M(' de statut')); }
+      if (fx.rep) { p.rep = (p.rep || 0) + fx.rep; notes.push((fx.rep > 0 ? '+' : '−') + Math.abs(fx.rep) + M(' de réputation')); }
       if (fx.fever) tr.fever = true;
       if (fx.morale) s.morale = Math.max(0, Math.min(100, moraleOf(s) + fx.morale));
       if (fx.contra === 'prise' && !s.contra) s.contra = { kind: 'poudre', from: tr.from, to: tr.to, adv: 0, pay: TRAFIC.payOf('poudre', this.seed, this.dayOf(now), tr.from, tr.to, pl.nm, md.price, 0) };
       else if (fx.contra && s.contra) {
         const x = s.contra, fine = Math.round(fx.contra === 'saisie' ? TRAFIC.fineOf(x) : x.adv * 2);
         s.contra = null; if (fine) { this.charge(p, fine, 'spend'); notes.push('−' + fine + M(' pièces')); }
-        if (fx.contra === 'saisie') { p.heat = Math.min(100, (p.heat || 0) + 35); p.rep = (p.rep || 0) - 5; p.trust = 0; notes.push(M('marchandise saisie, −5 de statut')); } else p.trust = Math.max(0, (p.trust || 0) - 2);
+        if (fx.contra === 'saisie') { p.heat = Math.min(100, (p.heat || 0) + 35); p.rep = (p.rep || 0) - 5; p.trust = 0; notes.push(M('marchandise saisie, −5 de réputation')); } else p.trust = Math.max(0, (p.trust || 0) - 2);
       }
       if (fx.mult != null) { const z = tr.zones.find(function (x) { return x.id === ev.c.zone; }); if (z) z.mult = fx.mult; }
       if (fx.limp) {
@@ -893,7 +893,7 @@
       if (fx.h >= 1) notes.push(M('retard ') + Math.round(fx.h) + M(' h'));
       tr.days = (tr.t1 - tr.t0) / this.dayMs;
       this.rev++;
-      this.addLog('event', p, who(p, s) + ' : ' + (mate ? M('sans ordre, le second a choisi « ') + I18N.lower(fx.label) + ' ». ' : '') + fx.text + (notes.length ? ' (' + notes.join(', ') + ')' : ''));
+      this.addLog('event', p, who(p, s) + ' : ' + (mate ? M('sans ordre, ton second a choisi « ') + I18N.lower(fx.label) + ' ». ' : '') + fx.text + (notes.length ? ' (' + notes.join(', ') + ')' : ''));
       return { ok: true, text: fx.text, notes: notes };
     }
     // Le navire coule : flotte, fret et cachette partent avec lui. L'assurance du corps rend une part de sa valeur.
@@ -906,13 +906,13 @@
       if (!p.ships.length) { p.active = 0; p.port = tr.to; } else { if (i < p.active) p.active--; if (p.active >= p.ships.length) p.active = p.ships.length - 1; }
       p.wrecks = (p.wrecks || []).concat([{ at: now, model: md.id, name: nomOf(s), from: tr.from, to: tr.to, x: Math.round(q[0]), y: Math.round(q[1]), bft: weatherFor(this.seed, this.dayOf(now), tr.from, tr.to), text: text, cargo: cargo, pay: pay, unfit: unfit ? tr.cond0 : 0 }]).slice(-8);
       this.rev++;
-      this.addLog('wreck', p, p.name + M(' perd ') + nomOf(s) + ' (' + I18N.lower(md.name) + M(') entre ') + PORT[tr.from].name + M(' et ') + PORT[tr.to].name + '. ' + text + (cargo ? ' ' + cargo + M(' au fond.') : '') + M(' L\'assurance verse ') + pay + M(' pièces') + (unfit ? M(', la moitié seulement : il était parti à ') + tr.cond0 + M(' % d\'état, inapte à la mer') : '') + M('. (−8 de statut)'));
+      this.addLog('wreck', p, p.name + M(' perd ') + nomOf(s) + ' (' + I18N.lower(md.name) + M(') entre ') + PORT[tr.from].name + M(' et ') + PORT[tr.to].name + '. ' + text + (cargo ? ' ' + cargo + M(' au fond.') : '') + M(' L\'assurance verse ') + pay + M(' pièces') + (unfit ? M(', la moitié seulement : il était parti à ') + tr.cond0 + M(' % d\'état, inapte à la mer') : '') + M('. (−8 de réputation)'));
       return { ok: true, sunk: true, text: text, notes: [M('l\'assurance verse ') + pay + M(' pièces')] };
     }
     alea(p, choice, now) {
       const s = this.shipOf(p), tr = s && s.trip;
       if (tr) this.atSea(p, s, now);
-      if (!tr || !s.trip || !tr.ev) return fail(M('Plus rien à décider : le second s\'en est chargé.'));
+      if (!tr || !s.trip || !tr.ev) return fail(M('Plus rien à décider : ton second s\'en est chargé.'));
       return this.settle(p, s, String(choice), now) || fail(M('Choix inconnu.'));
     }
     smuggleOffer(p) {
@@ -956,7 +956,7 @@
       const n = respeed(tr, now, this.dayMs, knots);
       if (!n) return fail(M('Le navire est arrivé.'));
       if (n.knots === tr.plan.knots) return fail(M('Le navire file déjà ') + n.knots + M(' nœuds.'));
-      if (n.fuel > 0 && n.fuel > s.fuel) return fail(M('Soute insuffisante : il faut ') + n.fuel + M(' unités de plus pour filer ') + n.knots + M(' nœuds (il reste ') + Math.max(0, Math.floor(s.fuel)) + M(' en réserve).'));
+      if (n.fuel > 0 && n.fuel > s.fuel) return fail(M('Pas assez de carburant : il faut ') + n.fuel + M(' unités de plus pour filer ') + n.knots + M(' nœuds (il reste ') + Math.max(0, Math.floor(s.fuel)) + M(' en réserve).'));
       s.fuel = Math.min(shipModel(s).fuelCap, s.fuel - n.fuel);
       tr.t0 = n.t0; tr.t1 = n.t1; tr.days = (n.t1 - n.t0) / this.dayMs; tr.plan.x = n.x; tr.plan.knots = n.knots; tr.clock = Math.max(tr.clock || 0, now);
       this.addLog('speed', p, who(p, s) + M(' passe à ') + n.knots + M(' nœuds : arrivée à ') + PORT[tr.to].name + M(' dans ') + fmtDays((n.t1 - now) / this.dayMs) + '.');
@@ -975,15 +975,15 @@
       const s = this.shipOf(p);
       if (!s) return fail(M('Pas de navire.'));
       if (s.trip) return fail(M('Avance : à quai seulement.'));
-      if (!s.contract) return fail(M('Signe d\'abord un fret : le courtier avance sur ce qu\'il te devra.'));
-      if (s.contract.advance) return fail(M('Tu as déjà reçu une avance sur ce fret.'));
+      if (!s.contract) return fail(M('Choisis d\'abord une cargaison : l\'avance est prise sur ce qu\'elle rapportera.'));
+      if (s.contract.advance) return fail(M('Tu as déjà reçu une avance sur cette cargaison.'));
       const n = this.advanceFor(p, s);
       if (n <= 0) return fail(M('Ta caisse suffit pour partir : pas besoin d\'avance.'));
       p.money += n; s.contract.advance = n; finOf(p).loanIn += n;
       const pl = planTrip(this.seed, p.id, s.uid, s.trips || 0, this.day, s.port, s.contract.to, shipSpeed(s), shipModel(s).conso);
       const miss = Math.ceil(pl.need - fuelAfter(s)), price = fuelPriceFor(s.port, this.seed, this.day);
       if (miss > 0) { p.money -= miss * price; finOf(p).fuel += miss * price; if (!this.queue(s, 'bunker', (s.bunker ? miss / 200 : bunkerHours(miss)), now, { qty: (s.bunker ? s.bunker.qty : 0) + miss })) s.fuel += miss; }
-      this.addLog('loan', p, p.name + M(' reçoit une avance de ') + n + M(' pièces du courtier sur son fret pour ') + PORT[s.contract.to].name + M(', retenue au débarquement.'));
+      this.addLog('loan', p, p.name + M(' reçoit une avance de ') + n + M(' pièces sur sa cargaison pour ') + PORT[s.contract.to].name + M(', à rembourser à la livraison.'));
       return { ok: true, amount: n };
     }
     // fret abandonné : l'avance reste due
@@ -994,11 +994,11 @@
 
     refuel(p, qty, now) {
       const s = this.shipOf(p);
-      if (!s) return fail(M('Pas de navire à ravitailler.'));
-      if (s.trip) return fail(M('Ravitaillement : à quai seulement.'));
+      if (!s) return fail(M('Pas de navire à qui faire le plein.'));
+      if (s.trip) return fail(M('Le plein se fait à quai seulement.'));
       const md = shipModel(s), price = fuelPriceFor(s.port, this.seed, this.day);
       const room = Math.floor(md.fuelCap - fuelAfter(s));   // la mer entame la soute par fractions ; on vend à l'unité
-      if (room <= 0) return fail(M('La soute est pleine.'));
+      if (room <= 0) return fail(M('Le réservoir est plein.'));
       let want = Math.floor(Number(qty));
       if (!(want > 0) || want > room) want = room;
       const n = Math.min(want, room, Math.floor(p.money / price));
@@ -1006,7 +1006,7 @@
       p.money -= n * price; finOf(p).fuel += n * price;
       const qty0 = s.bunker ? s.bunker.qty : 0;
       if (!this.queue(s, 'bunker', (s.bunker ? n / 200 : bunkerHours(n)), now, { qty: qty0 + n })) s.fuel += n;
-      this.addLog('refuel', p, who(p, s) + M(' fait le plein de soute : ') + n + M(' unités à ') + price + M(' pièces (') + (n * price) + M(' pièces).'));
+      this.addLog('refuel', p, who(p, s) + M(' fait le plein : ') + n + M(' unités à ') + price + M(' pièces (') + (n * price) + M(' pièces).'));
       return { ok: true, qty: n, price: price };
     }
 
@@ -1056,8 +1056,8 @@
       const i = uid == null ? p.active : p.ships.findIndex(function (x) { return x.uid === uid; }), s = p.ships[i];
       if (!s) return fail(M('Aucun navire à vendre.'));
       if (s.trip) return fail(M('Impossible de vendre un navire en mer.'));
-      if (s.time) return fail(M('Fret au temps en cours : impossible de vendre.'));
-      if (s.contract) return fail(M('Un fret est en cale : abandonne-le ou livre-le avant de vendre.'));
+      if (s.time) return fail(M('Navire loué : impossible de le vendre.'));
+      if (s.contract) return fail(M('Une cargaison est à bord : livre-la avant de vendre.'));
       if (s.unload) return fail(M('Déchargement en cours : attends que la cale soit vide.'));
       if (s.yard || s.bunker) return fail(M('Des travaux sont en cours à quai : attends qu\'ils soient finis.'));
       if (s.contra) return fail(M('Vide d\'abord la cachette : ce qu\'elle contient doit être livré.'));
@@ -1067,14 +1067,14 @@
       if (i < p.active) p.active--;
       if (!p.ships.length) { p.active = 0; p.port = where; }
       else if (p.active >= p.ships.length) p.active = p.ships.length - 1;
-      this.addLog('ship', p, p.name + M(' vend ') + nomOf(s) + ' (' + I18N.lower(md.name) + M(') au courtier de ') + PORT[where].name + M(' : reprise ') + tin + M(' pièces.'));
+      this.addLog('ship', p, p.name + M(' vend ') + nomOf(s) + ' (' + I18N.lower(md.name) + M(') au courtier de ') + PORT[where].name + M(' : vendu ') + tin + M(' pièces.'));
       return { ok: true, price: tin };
     }
 
     // Révision : on choisit le niveau de réparation (100 % par défaut, ou 75 %, 50 %...)
     repair(p, target, now) {
       const s = this.shipOf(p);
-      if (!s) return fail(M('Pas de navire à réviser.'));
+      if (!s) return fail(M('Pas de navire à réparer.'));
       if (s.trip) return fail(M('Réparations : il faut être à quai.'));
       if (s.cond >= 100) return fail(M('Ton navire est déjà nickel.'));
       let t = target == null ? 100 : Math.round(Number(target));
@@ -1083,10 +1083,10 @@
       const from = s.yard ? s.yard.cond : s.cond;   // une révision déjà commandée se prolonge
       if (t <= from) return fail(M('Ton navire est déjà au moins à l\'état ') + from + ' %.');
       const cost = Math.max(1, Math.round(shipModel(s).price * (t - from) / 100 * REPAIR));
-      if (p.money < cost) return fail(M('Pas assez de pièces : cette révision coûte ') + cost + '.');
+      if (p.money < cost) return fail(M('Pas assez de pièces : cette réparation coûte ') + cost + '.');
       p.money -= cost; finOf(p).repair += cost;
       if (!this.queue(s, 'yard', s.yard ? 0.4 * (t - from) : yardHours(t - from), now, { cond: t })) this.refit(p, s, t);
-      this.addLog('repair', p, p.name + M(' fait réviser ') + nomOf(s) + ' : ' + cost + M(' pièces, état ') + t + ' %.');
+      this.addLog('repair', p, p.name + M(' fait réparer ') + nomOf(s) + ' : ' + cost + M(' pièces, état ') + t + ' %.');
       return { ok: true, cost: cost, cond: t };
     }
 
@@ -1095,19 +1095,19 @@
       const s = this.shipOf(p);
       if (!s) return fail(M('Pas de navire.'));
       if (on) {
-        if (s.trip) return fail(M('Désarmement : il faut être à quai.'));
-        if (s.time) return fail(M('Fret au temps en cours : impossible de désarmer.'));
-        if (s.laidUp) return fail(M('Ce navire est déjà désarmé.'));
+        if (s.trip) return fail(M('Pour mettre le navire au repos, il faut être à quai.'));
+        if (s.time) return fail(M('Navire loué : impossible de le mettre au repos.'));
+        if (s.laidUp) return fail(M('Ce navire est déjà au repos.'));
         if (s.yard || s.bunker) return fail(M('Des travaux sont en cours à quai : attends qu\'ils soient finis.'));
-        if (s.contract) { this.addLog('charter', p, p.name + M(' désarme son navire : le fret pour ') + PORT[s.contract.to].name + M(' est abandonné.')); this.dropContract(p, s); }
+        if (s.contract) { this.addLog('charter', p, p.name + M(' met son navire au repos : la cargaison pour ') + PORT[s.contract.to].name + M(' est abandonné.')); this.dropContract(p, s); }
         this.keepExtras(p, s, null);
         this.keepPax(p, s, null);
         s.laidUp = true;
-        this.addLog('layup', p, p.name + M(' désarme ') + nomOf(s) + M(' à ') + PORT[s.port].name + M(' : il reste à quai, frais réduits.'));
+        this.addLog('layup', p, p.name + M(' met au repos ') + nomOf(s) + M(' à ') + PORT[s.port].name + M(' : il reste à quai, frais réduits.'));
       } else {
-        if (!s.laidUp) return fail(M('Ce navire n\'est pas désarmé.'));
+        if (!s.laidUp) return fail(M('Ce navire n\'est pas au repos.'));
         s.laidUp = false;
-        this.addLog('layup', p, p.name + M(' réarme ') + nomOf(s) + M(' à ') + PORT[s.port].name + '.');
+        this.addLog('layup', p, p.name + M(' remet en service ') + nomOf(s) + M(' à ') + PORT[s.port].name + '.');
       }
       return { ok: true };
     }
@@ -1181,7 +1181,7 @@
     // renvoie [sujet, raison] s'il ne peut rien faire
     agentGo(p, s, now) {
       const md = shipModel(s), self = this;
-      if (s.rats || s.cond < AGENT.cond) return ['repair', s.rats ? M('Il y a des rats à bord : l\'agent attend une révision.') : M('Sous ') + AGENT.cond + M(' % d\'état, l\'agent ne fait pas partir un navire. Révise-le.')];
+      if (s.rats || s.cond < AGENT.cond) return ['repair', s.rats ? M('Il y a des rats à bord : l\'agent attend une réparation.') : M('Sous ') + AGENT.cond + M(' % d\'état, l\'agent ne fait pas partir un navire. Répare-le.')];
       p.active = p.ships.indexOf(s);
       if (!s.contract) {
         // il est prudent : ni délai, ni matière dangereuse, ni zone de guerre, ni port en quarantaine
@@ -1192,7 +1192,7 @@
           const quay = quayHours(s.id, o.good, o.qty) / 12, e = estimate(self.seed, self.day, s, s.port, o.to, { knots: cruise, freight: o.total, quay: quay, opex: opex });
           return e && e.need * 1.15 <= md.fuelCap ? { o: o, v: (e.netTugs - o.total * AGENT.fee) / (e.days + quay + 0.5) } : { v: 0 };
         }).filter(function (x) { return x.v > 0; }).sort(function (a, b) { return b.v - a.v; })[0];
-        if (!best) return ['freight', M('Aucun fret sûr et rentable aujourd\'hui à ') + PORT[s.port].name + M(' : l\'agent attend.')];
+        if (!best) return ['freight', M('Aucune cargaison sûre et rentable aujourd\'hui à ') + PORT[s.port].name + M(' : l\'agent attend.')];
         const r = this.charter(p, best.o.id, now); if (!r.ok) return ['freight', r.error];
         s.contract.agent = 1;
         if (s.load) return null;
@@ -1223,7 +1223,7 @@
       p.ships = []; p.active = 0; p.port = port;
       p.debt = 0; p.money = cash; p.fin = newFin(); p.unseenTheft = 0; p.lastOffice = now;
       p.rep = (p.rep || 0) + BUST_REP; p.stats.busts = (p.stats.busts || 0) + 1;
-      this.addLog('loan', p, p.company + M(' dépose le bilan') + (seized ? ', ' + seized + (seized > 1 ? M(' navires saisis') : M(' navire saisi')) : '') + (lost ? ', ' + lost + M(' pièces de dettes effacées') : '') + '. ' + p.name + M(' repart avec ') + cash + M(' pièces. (−') + -BUST_REP + M(' de statut)'));
+      this.addLog('loan', p, p.company + M(' dépose le bilan') + (seized ? ', ' + seized + (seized > 1 ? M(' navires saisis') : M(' navire saisi')) : '') + (lost ? ', ' + lost + M(' pièces de dettes effacées') : '') + '. ' + p.name + M(' repart avec ') + cash + M(' pièces. (−') + -BUST_REP + M(' de réputation)'));
       return { ok: true, money: cash };
     }
 
@@ -1259,12 +1259,12 @@
       if (!here) return fail(M('Le bureau : il faut être à quai.'));
       if (!PORT[portId]) return fail(M('Port inconnu.'));
       if (p.home === portId) return fail(M('Ce port est déjà ton port d\'attache.'));
-      if (here !== portId) return fail(M('Pour transférer ton siège, il faut être à quai dans le nouveau port.'));
+      if (here !== portId) return fail(M('Pour changer de port d\'attache, il faut être à quai dans le nouveau port.'));
       const cur = PORT[p.home] || PORT[START.port];
-      if (p.money < FLAG_FEE) return fail(M('Frais de changement de pavillon : ') + FLAG_FEE + M(' pièces.'));
+      if (p.money < FLAG_FEE) return fail(M('Changer de port d\'attache coûte ') + FLAG_FEE + M(' pièces.'));
       p.money -= FLAG_FEE; finOf(p).spend += FLAG_FEE;
       p.home = portId;
-      this.addLog('office', p, p.name + M(' transfère son siège de ') + cur.name + M(' à §vers') + PORT[portId].name + ' (' + FLAG_FEE + M(' pièces de frais) : coûts d\'exploitation ') + Math.round(flagFactor(portId) * 100) + M(' % de la base.'));
+      this.addLog('office', p, p.name + M(' déménage de ') + cur.name + M(' à §vers') + PORT[portId].name + ' (' + FLAG_FEE + M(' pièces de frais) : frais quotidiens ') + Math.round(flagFactor(portId) * 100) + M(' % de la base.'));
       return { ok: true, home: portId };
     }
 
@@ -1284,7 +1284,7 @@
       const out = mode === 'out';
       if (!entering) {
         if (s.trip) return fail(M('Le navire est en mer : on ne manœuvre qu\'à l\'arrivée.'));
-        if (!out) return fail(M('L\'entrée au port se fait à l\'arrivée, à la barre.'));
+        if (!out) return fail(M('L\'entrée au port se fait à l\'arrivée.'));
         // Le départ doit être possible : sinon on ne fait pas payer les remorqueurs pour rien
         // (quarantaine, ordre du jour déjà donné, soute insuffisante, pas de route).
         const chk = this.sailCheck(p, s, data.to || null, now, data.knots == null ? 0 : data.knots);   // la vitesse se choisit après la sortie : la soute doit suffire à la plus basse
@@ -1298,18 +1298,18 @@
         if (entering) {
           const port = s.trip.to, fresh = !p.mastered[port];
           if (fresh) p.mastered[port] = 1;
-          this.addLog('pilot', p, who(p, s) + M(' entre au port de ') + PORT[port].name + M(' à la barre') + (fresh ? M(' : port maîtrisé, +1 point de statut.') : M(' : accostage réussi.')));
+          this.addLog('pilot', p, who(p, s) + M(' entre au port de ') + PORT[port].name + M(' en pilotant') + (fresh ? M(' : navire garé sans remorqueurs, +1 de réputation.') : M(' : navire garé à quai.')));
           this.arrive(p, s, now);
           return { ok: true, mastered: fresh, entered: true };
         }
-        this.addLog('pilot', p, who(p, s) + M(' sort du port de ') + PORT[s.port].name + M(' à la barre : fenêtre franchie.'));
+        this.addLog('pilot', p, who(p, s) + M(' sort du port de ') + PORT[s.port].name + M(' en pilotant : sortie réussie.'));
         return { ok: true, mastered: false };
       }
-      if (p.money < TUG_FEE) return { ok: false, retry: true, error: M('Pas de fonds pour les remorqueurs (') + TUG_FEE + M(' pièces) : il faut manœuvrer à la barre.') };
+      if (p.money < TUG_FEE) return { ok: false, retry: true, error: M('Pas assez d\'argent pour les remorqueurs (') + TUG_FEE + M(' pièces) : il faut piloter toi-même.') };
       this.charge(p, TUG_FEE, 'tugs');
       if (s.cond > 25) s.cond = Math.max(25, s.cond - 2);
       if (entering) {
-        this.addLog('pilot', p, who(p, s) + M(' se fait accoster par les remorqueurs à ') + PORT[s.trip.to].name + ' (' + TUG_FEE + M(' pièces).'));
+        this.addLog('pilot', p, who(p, s) + M(' est garé à quai par les remorqueurs à ') + PORT[s.trip.to].name + ' (' + TUG_FEE + M(' pièces).'));
         this.arrive(p, s, now);
         return { ok: true, mastered: false, fee: TUG_FEE, entered: true };
       }
@@ -1325,7 +1325,7 @@
       if (!s || !s.trip) return fail(M('Sauvetage : il faut être en mer.'));
       const tr = s.trip, pl = tr.plan;
       if (!pl || pl.event !== 'naufrage') return fail(M('Aucun radeau en vue.'));
-      if (!tr.told) return fail(M('Le radeau n\'est pas encore en vue : l\'équipage de quart ne l\'a pas encore signalé.'));
+      if (!tr.told) return fail(M('Le radeau n\'est pas encore en vue.'));
       if (tr.rescueDone) return fail(M('Une seule tentative par traversée : le radeau, c\'est déjà fait.'));
       tr.rescueDone = true;
       // le serveur rejoue la manœuvre du client : c'est lui qui décide (revue C2)
@@ -1362,7 +1362,7 @@
         return { ok: true, started: true, seed: f.seed };
       }
       if (data.tug) {
-        if (p.money < TUG_FEE) return fail(M('Pas de fonds pour les remorqueurs (') + TUG_FEE + M(' pièces) : il faut piloter.'));
+        if (p.money < TUG_FEE) return fail(M('Pas assez d\'argent pour les remorqueurs (') + TUG_FEE + M(' pièces) : il faut piloter.'));
         this.charge(p, TUG_FEE, 'tugs');
         f.done = true; f.tug = true;
         this.addLog(k.log, p, who(p, s) + M(' s\'en remet aux remorqueurs ') + k.where + ' (' + TUG_FEE + M(' pièces).'));
@@ -1384,7 +1384,7 @@
       }
       if (p.money < TUG_FEE) {
         this.rev++;
-        return { ok: false, retry: true, hits: f.hits, error: M('Pas de fonds pour les remorqueurs (') + TUG_FEE + M(' pièces) : il faut reprendre la barre.') };
+        return { ok: false, retry: true, hits: f.hits, error: M('Pas assez d\'argent pour les remorqueurs (') + TUG_FEE + M(' pièces) : il faut recommencer toi-même.') };
       }
       this.charge(p, TUG_FEE, 'tugs');
       f.done = true; f.tug = true;
@@ -1448,14 +1448,14 @@
       const gain = (n) => { p.money += n; finOf(p).extra += n; p.stats.profit += n; };
       switch (it.type) {
         case 'passager': case 'courrier': case 'caisse': {
-          if (s.laidUp) return fail(M('Navire désarmé : il ne part pas.'));
+          if (s.laidUp) return fail(M('Navire au repos : il ne part pas.'));
           s.extras = (s.extras || []).concat({ type: it.type, to: it.to, pay: it.pay, roll: roll });
           const what = it.type === 'passager' ? M('un passager embarque') : it.type === 'courrier' ? M('le sac postal est à bord') : M('une caisse sans papiers descend en cale');
           return done(what + M(' pour ') + PORT[it.to].name + '.');
         }
         case 'soute': {
           const n = Math.min(it.qty, Math.floor(md.fuelCap - fuelAfter(s)), Math.floor(p.money / it.price));
-          if (n <= 0) return fail(fuelAfter(s) >= md.fuelCap ? M('La soute est pleine.') : M('Pas assez de pièces.'));
+          if (n <= 0) return fail(fuelAfter(s) >= md.fuelCap ? M('Le réservoir est plein.') : M('Pas assez de pièces.'));
           p.money -= n * it.price; finOf(p).fuel += n * it.price;
           if (!this.queue(s, 'bunker', (s.bunker ? n / 200 : bunkerHours(n)), now, { qty: (s.bunker ? s.bunker.qty : 0) + n })) s.fuel += n;
           return done(n + M(' unités de carburant bradé pour ') + (n * it.price) + M(' pièces.'));
@@ -1465,10 +1465,10 @@
           if (from >= 100) return fail(M('Le navire est déjà nickel.'));
           spend(it.cost);   // express : deux fois plus vite qu'une révision ordinaire
           if (!this.queue(s, 'yard', (s.yard ? 0.4 * (to - from) : yardHours(to - from)) / 2, now, { cond: to })) this.refit(p, s, to);
-          return done(M('carénage express, état ') + to + ' %.');
+          return done(M('réparation express, état ') + to + ' %.');
         }
         case 'prime': spend(it.cost); s.cond = Math.min(100, s.cond + 3); s.morale = Math.min(100, moraleOf(s) + 10); return done(M('prime payée, l\'équipage gratte la rouille (état ') + s.cond + ' %).');
-        case 'marins': spend(it.cost); p.rep = (p.rep || 0) + 1; return done(M('don aux veuves de marins, +1 point de statut.'));
+        case 'marins': spend(it.cost); p.rep = (p.rep || 0) + 1; return done(M('don aux veuves de marins, +1 de réputation.'));
         case 'rumeur': {
           spend(it.cost);
           let best = null;
@@ -1499,7 +1499,7 @@
       const s = this.shipOf(p);
       if (!s) return fail(M('Pas de navire.'));
       if (s.trip) return fail(M('Les passagers embarquent à quai.'));
-      if (s.laidUp) return fail(M('Navire désarmé : il ne part pas.'));
+      if (s.laidUp) return fail(M('Navire au repos : il ne part pas.'));
       const o = paxOffersFor(this.seed, this.day, s.port).find(function (x) { return x.id === offerId; });
       if (!o) return fail(M('Ces passagers ne sont plus là.'));
       if ((s.pax || []).some(function (x) { return x.id === o.id; })) return fail(M('Ils sont déjà à bord.'));
@@ -1561,7 +1561,7 @@
     eventText(s) {
       const tr = s.trip; if (!tr || !tr.plan) return null;
       const pl = tr.plan;
-      if (pl.event === 'naufrage') return M('un radeau avec un naufragé dérive droit devant : mets le cap dessus et tiens sa vitesse et sa direction pour le repêcher (prime ') + pl.detail.reward + M(' pièces).');
+      if (pl.event === 'naufrage') return M('un naufragé dérive sur un radeau droit devant : approche-toi et avance à sa vitesse, dans sa direction, pour le repêcher (prime ') + pl.detail.reward + M(' pièces).');
       return null;
     }
 
@@ -1585,13 +1585,13 @@
         const c = s.contract; s.contract = null;
         let total = c.total;
         const late = c.due ? (tr.t1 - c.due) / this.dayMs : 0;
-        if (late > 0) { total = Math.round(total * (1 - lateCut(late))); extras.push(M('livré avec ') + fmtDays(late) + M(' de retard : fret −') + Math.round(lateCut(late) * 100) + ' %'); p.stats.late = (p.stats.late || 0) + 1; }
+        if (late > 0) { total = Math.round(total * (1 - lateCut(late))); extras.push(M('livré avec ') + fmtDays(late) + M(' de retard : paiement −') + Math.round(lateCut(late) * 100) + ' %'); p.stats.late = (p.stats.late || 0) + 1; }
         else if (c.due) { extras.push(M('livré dans les délais')); p.stats.ontime = (p.stats.ontime || 0) + 1; }
         if (c.rats) { total = Math.round(total * (1 - RATS_CARGO)); extras.push(M('cargaison rongée par les rats')); }
         const g = GOOD[c.good];
         if (g && g.danger) { const n = 2 + (hashStr(this.seed + ':' + s.uid + ':' + (s.trips || 0)) % 4); cond -= n; extras.push(M('marchandise dangereuse : état −') + n); }
         const hrs = this.quayTime(s, c.good, c.qty), u = { t0: now, until: now + hrs, cargo: c, total: total };
-        if (hrs > 0) { s.unload = u; extras.push(M('déchargement : ') + fmtDays(hrs / this.dayMs) + M(', fret payé à la fin')); } else this.landed(p, s, u);
+        if (hrs > 0) { s.unload = u; extras.push(M('déchargement : ') + fmtDays(hrs / this.dayMs) + M(', paiement à la fin')); } else this.landed(p, s, u);
       }
       if (s.contra && s.contra.to === s.port) {
         const x = s.contra, rest = x.pay - x.adv; s.contra = null;
@@ -1634,7 +1634,7 @@
       this.rev++;
       if (!p.visited[s.port]) {
         p.visited[s.port] = 1; p.stats.ports++;
-        this.addLog('arrive', p, who(p, s) + M(' arrive à ') + PORT[s.port].name + M(' : nouveau port desservi, +10 points de statut.') + (extras.length ? ' (' + extras.join(', ') + ')' : ''));
+        this.addLog('arrive', p, who(p, s) + M(' arrive à ') + PORT[s.port].name + M(' : nouveau port visité, +10 de réputation.') + (extras.length ? ' (' + extras.join(', ') + ')' : ''));
       } else {
         this.addLog('arrive', p, who(p, s) + M(' arrive à ') + PORT[s.port].name + M(' (état ') + s.cond + ' %).' + (extras.length ? ' (' + extras.join(', ') + ')' : ''));
       }
@@ -1649,7 +1649,7 @@
         this.day = day;
         this.rev++;
         this.log = this.log.filter(function (e) { return e.kind !== 'dawn'; });   // une seule ligne « nouveau jour » : la dernière
-        this.addLog('dawn', null, M('Jour ') + day + M('. Le fret et le marché des navires ont bougé.'));
+        this.addLog('dawn', null, M('Jour ') + day + M('. Nouvelles cargaisons et nouveaux navires à vendre.'));
         this.worldNews(day);
       }
       const d = this.diffNow();
@@ -1695,7 +1695,7 @@
             s.rats = 1;
             if (s.cond > 25) s.cond = Math.max(25, s.cond - RATS_HULL);
             if (s.contract) s.contract.rats = true;
-            this.addLog('rats', p, who(p, s) + M(' : des rats se sont installés dans la cale (état ') + s.cond + M(' %). Ils rongent la cargaison : fais réviser le navire pour les chasser.'));
+            this.addLog('rats', p, who(p, s) + M(' : des rats se sont installés dans la cale (état ') + s.cond + M(' %). Ils rongent la cargaison : fais réparer le navire pour les chasser.'));
           }
           // fret au temps : chaque jour consomme un jour de contrat ; seuls les jours en mer sont payés
           if (newDay && s.time) {
@@ -1704,7 +1704,7 @@
             if (s.time.left <= 0) {
               const pay = s.time.paid; s.time = null;
               if (pay > 0) { p.money += pay; f.time += pay; p.stats.profit += pay; }
-              this.addLog('unload', p, who(p, s) + M(' termine son fret au temps : +') + pay + M(' pièces.'));
+              this.addLog('unload', p, who(p, s) + M(' termine sa location : +') + pay + M(' pièces.'));
             }
           }
           this.agentWork(p, s, now);
@@ -1715,8 +1715,8 @@
             s.trip.told = true;
             const txt = this.eventText(s);
             if (txt) this.addLog('event', p, who(p, s) + ' : ' + txt);
-            if (s.trip.ice) this.addLog('ice', p, who(p, s) + M(' : un champ d\'icebergs barre la route. Passe entre les glaces à la barre, ou confie le navire aux remorqueurs (') + TUG_FEE + M(' pièces). Ignoré, le champ sera traversé par les remorqueurs à l\'arrivée, si la caisse le permet.'));
-            else if (s.trip.shoal) this.addLog('shoal', p, who(p, s) + M(' : des hauts-fonds barrent la route (') + s.trip.shoal.zone + M('). Passe entre les bancs de sable à la barre, ou confie le navire aux remorqueurs (') + TUG_FEE + M(' pièces). Un seul contact échoue le navire et endommage la coque. Ignoré, le navire sera dégagé par les remorqueurs à l\'arrivée, si la caisse le permet.'));
+            if (s.trip.ice) this.addLog('ice', p, who(p, s) + M(' : des icebergs barrent la route. Passe entre eux en pilotant, ou paie des remorqueurs (') + TUG_FEE + M(' pièces). Si tu ne fais rien, les remorqueurs s\'en chargeront à l\'arrivée.'));
+            else if (s.trip.shoal) this.addLog('shoal', p, who(p, s) + M(' : des bancs de sable barrent la route (') + s.trip.shoal.zone + M('). Passe entre eux en pilotant, ou paie des remorqueurs (') + TUG_FEE + M(' pièces). Si tu en touches un, le navire reste coincé et la coque est endommagée. Si tu ne fais rien, les remorqueurs s\'en chargeront à l\'arrivée.'));
           }
           // le capitaine a pris la barre dans un champ : le navire l'attend un moment devant
           const fld = s.trip && (s.trip.ice || s.trip.shoal);
@@ -1731,7 +1731,7 @@
           if (!s.trip.enter) {
             if (s.trip.ev || now < s.trip.t1) continue;   // la mer a déjà été relevée jusqu'au port (atSea)
             s.trip.enter = { started: now };
-            this.addLog('enter', p, who(p, s) + M(' est à l\'entrée du port de ') + PORT[s.trip.to].name + M(' : accoste à la barre pour entrer, ou laisse les remorqueurs accoster le navire (') + TUG_FEE + M(' pièces).'));
+            this.addLog('enter', p, who(p, s) + M(' est à l\'entrée du port de ') + PORT[s.trip.to].name + M(' : gare-le à quai toi-même, ou laisse faire les remorqueurs (') + TUG_FEE + M(' pièces).'));
             this.rev++;
             continue;
           }
@@ -1740,7 +1740,7 @@
             en.done = true;
             if (p.money >= TUG_FEE) {
               this.charge(p, TUG_FEE, 'tugs');
-              this.addLog('enter', p, who(p, s) + M(' attend trop longtemps devant ') + PORT[s.trip.to].name + M(' : les remorqueurs du port l\'accostent (') + TUG_FEE + M(' pièces).'));
+              this.addLog('enter', p, who(p, s) + M(' attend trop longtemps devant ') + PORT[s.trip.to].name + M(' : les remorqueurs du port le garent à quai (') + TUG_FEE + M(' pièces).'));
             } else {
               if (s.cond > 25) s.cond = Math.max(25, s.cond - 2);
               this.addLog('enter', p, who(p, s) + M(' attend trop longtemps devant ') + PORT[s.trip.to].name + M(' : le navire est accosté quand même, la coque a trinqué.'));

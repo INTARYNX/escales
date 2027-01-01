@@ -139,7 +139,7 @@
     });
     // enseigne de pierre
     g.fillStyle = 'rgba(20,8,4,.5)'; g.fillRect(172, 11, 308, 50); g.fillStyle = lin(g, 0, 6, 0, 56, [[0, STONE(1.2)], [1, STONE(0.8)]]); g.fillRect(166, 6, 308, 50); g.strokeStyle = css(STONE(0.6)); g.lineWidth = 1.5; g.strokeRect(171, 11, 298, 40);
-    PE.text(g, M('COURTIER MARITIME'), 320, 39, '#4a3626', '700 23px Georgia,serif', 'center', 'rgba(255,246,224,.8)');
+    PE.text(g, M('NAVIRES À VENDRE'), 320, 39, '#4a3626', '700 23px Georgia,serif', 'center', 'rgba(255,246,224,.8)');
     [[178, 18], [462, 18], [178, 44], [462, 44]].forEach(function (p) { PE.ball(g, p[0], p[1], 2.4, PE.BRASS); });
     // lanternes de part et d'autre de l'entrée
     [34, 606, -150, 790].forEach(function (x) {

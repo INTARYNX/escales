@@ -210,6 +210,7 @@ body.booting{background:#0d1018}
 .ledger td{padding:2px 0;border-top:1px dashed #cfcabb}
 .ledger td:first-child{white-space:nowrap}
 .ledger td:last-child{text-align:right;font-weight:800}
+.ledger.lex td{vertical-align:top;padding:5px 0}.ledger.lex td:first-child{font-weight:800;padding-right:10px}.ledger.lex td:last-child{text-align:left;font-weight:400}
 .ledger tr.tot td{border-top:2px solid #2a2d31}
 .ledger .in{color:#275029}
 .ledger .out{color:#7c3410}
@@ -470,3 +471,4 @@ body[data-ship=conteneur] .porthole::after{background-image:url(/img/window-cont
 
 /* à quai, chargement en cours : le départ est annoncé, pas proposé */
 .sheet #ord-sail.wait{background:#d9d4c2;color:#5b5546}.sheet #ord-sail.wait svg{opacity:.5}
+@media(max-width:340px){.sheet .order span{font-size:8.5px}}

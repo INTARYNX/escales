@@ -57,13 +57,13 @@
       case 'passager': return { title: M('Un passager pour ') + to, text: M('Paie ') + it.pay + M(' pièces au débarquement, si ton prochain départ va à ') + to + '.', yes: M('Embarquer') };
       case 'courrier': return { title: M('Sac postal pour ') + to, text: it.pay + M(' pièces à la livraison, si ton prochain départ va à ') + to + '.', yes: M('Prendre le sac') };
       case 'caisse': return { title: M('Une caisse sans papiers'), text: it.pay + M(' pièces si elle arrive à ') + to + M('. Trois fois sur dix la douane la trouve : amende du même montant.'), yes: M('Accepter la caisse') };
-      case 'soute': return { title: M('Lot de carburant bradé'), text: M('Jusqu\'à ') + it.qty + M(' unités à ') + it.price + M(' pièces l\'unité, aujourd\'hui seulement.'), yes: M('Acheter le lot') };
-      case 'chantier': return { title: M('Une cale libre au chantier'), text: M('Carénage express : état +') + it.gain + M(' % pour ') + it.cost + M(' pièces, moitié prix.'), yes: M('Caréner') };
+      case 'soute': return { title: M('Carburant à prix cassé'), text: M('Jusqu\'à ') + it.qty + M(' unités à ') + it.price + M(' pièces l\'unité, aujourd\'hui seulement.'), yes: M('Acheter ce carburant') };
+      case 'chantier': return { title: M('Réparation express à moitié prix'), text: M('Une place s\'est libérée au chantier naval : état +') + it.gain + M(' % pour ') + it.cost + M(' pièces, moitié prix.'), yes: M('Réparer') };
       case 'prime': return { title: M('L\'équipage réclame une prime'), text: it.cost + M(' pièces et ils gratteront la rouille (+3 % d\'état). Refuse, et ils risquent de bâcler l\'entretien (−3 %).'), yes: M('Payer la prime'), no: M('Refuser') };
-      case 'marins': return { title: M('Quête pour les veuves de marins'), text: M('Un don de ') + it.cost + M(' pièces : +1 point de statut.'), yes: M('Donner') };
-      case 'rumeur': return { title: M('Un vieux courtier à la taverne'), text: M('Contre une tournée (') + it.cost + M(' pièces), il dit quel sera ici le meilleur fret demain.'), yes: M('Payer la tournée') };
-      case 'peche': return { title: M('Un banc de poissons'), text: M('Se détourner coûte ') + it.fuel + M(' unités de soute. La pêche n\'est pas garantie.'), yes: M('Mettre les lignes') };
-      case 'epave': return { title: M('Une épave à la dérive'), text: M('Coûte ') + it.fuel + M(' unités de soute. Peut rapporter gros, ou abîmer la coque.'), yes: M('Fouiller l\'épave') };
+      case 'marins': return { title: M('Quête pour les veuves de marins'), text: M('Un don de ') + it.cost + M(' pièces : +1 de réputation.'), yes: M('Donner') };
+      case 'rumeur': return { title: M('Un vieux courtier à la taverne'), text: M('Contre une tournée (') + it.cost + M(' pièces), il dit quelle sera ici la cargaison la mieux payée demain.'), yes: M('Payer la tournée') };
+      case 'peche': return { title: M('Un banc de poissons'), text: M('Se détourner coûte ') + it.fuel + M(' unités de carburant. La pêche n\'est pas garantie.'), yes: M('Pêcher') };
+      case 'epave': return { title: M('Une épave à la dérive'), text: M('Coûte ') + it.fuel + M(' unités de carburant. Peut rapporter gros, ou abîmer la coque.'), yes: M('Fouiller l\'épave') };
       case 'bouteille': return { title: M('Une bouteille à la mer'), text: M('Le mousse l\'a repêchée. Elle tinte.'), yes: M('La déboucher') };
     }
     return { title: it.type, text: '', yes: M('Accepter') };

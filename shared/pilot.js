@@ -188,7 +188,7 @@
     const outMode = st.mode === 'out';
     if (outMode) {
       // sortie : le navire a franchi le chenal (peu importe le sens, marche arrière comprise)
-      if (st.y > st.plan.bottom + 2 && st.x > st.win.x0 && st.x < st.win.x1) { st.over = 'ok'; st.msg = M('Fenêtre franchie : le large est à toi.'); return; }
+      if (st.y > st.plan.bottom + 2 && st.x > st.win.x0 && st.x < st.win.x1) { st.over = 'ok'; st.msg = M('Sortie réussie : le large est à toi.'); return; }
     } else {
       // accostage : dans la zone, nez dans le sens de la flèche, quasi à l'arrêt
       const b = st.berth;

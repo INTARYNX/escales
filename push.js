@@ -58,20 +58,20 @@ function newsOf(game, p) {
     const tr = s.trip;
     if (tr) {
       const id = s.uid + ':' + (tr.at || tr.t0);   // l'heure du départ : t0 bouge à chaque changement de vitesse
-      if (tr.enter) out.push({ key: 'enter:' + id, title: M('Devant ') + name(tr.to), body: s.nom + M(' attend à l\'entrée du port. Prends la barre dans les 24 heures, ou les remorqueurs s\'en chargeront.') });
+      if (tr.enter) out.push({ key: 'enter:' + id, title: M('Devant ') + name(tr.to), body: s.nom + M(' attend à l\'entrée du port. Gare-le toi-même dans les 24 heures, sinon des remorqueurs payants le feront.') });
       else if (s.contract && s.contract.due && tr.t1 > s.contract.due) out.push({ key: 'late:' + s.uid + ':' + s.contract.due, title: M('En retard pour ') + name(tr.to), body: s.nom + M(' n\'arrivera pas dans les délais à cette vitesse.') });
-      if (!tr.enter && tr.ev) { const d = ALEAS.describe(tr.ev); out.push({ key: 'alea:' + s.uid + ':' + tr.ev.at, title: s.nom + ' : ' + d.title.charAt(0).toLowerCase() + d.title.slice(1), body: d.text + M(' À toi de décider, sinon le second s\'en charge.') }); }
+      if (!tr.enter && tr.ev) { const d = ALEAS.describe(tr.ev); out.push({ key: 'alea:' + s.uid + ':' + tr.ev.at, title: s.nom + ' : ' + d.title.charAt(0).toLowerCase() + d.title.slice(1), body: d.text + M(' À toi de décider, sinon ton second le fera.') }); }
       else if (!tr.enter && s.fuel < -0.5) out.push({ key: 'fuel:' + id, title: M('Carburant trop juste'), body: s.nom + M(' tombera en panne sèche avant ') + name(tr.to) + M(' à cette vitesse. Ralentis.') });
       if (!tr.enter && tr.told) {
         if (tr.ice && !tr.ice.done) out.push({ key: 'ice:' + id, title: M('Glaces en vue'), body: s.nom + M(' approche d\'un champ d\'icebergs sur la route de ') + name(tr.to) + '.' });
-        else if (tr.shoal && !tr.shoal.done) out.push({ key: 'shoal:' + id, title: M('Hauts-fonds en vue'), body: s.nom + M(' approche de ') + tr.shoal.zone + '.' });
+        else if (tr.shoal && !tr.shoal.done) out.push({ key: 'shoal:' + id, title: M('Bancs de sable en vue'), body: s.nom + M(' approche de ') + tr.shoal.zone + '.' });
         else if (!tr.rescueDone) out.push({ key: 'raft:' + id, title: M('Un radeau à la dérive'), body: M('L\'équipage de ') + s.nom + M(' aperçoit un naufragé. Une seule tentative !') });
       }
     } else if (s.load || s.unload || s.yard || s.bunker) { /* les dockers travaillent : rien à demander au capitaine */
     } else if (s.agent) {   // l'agent s'en occupe ; il ne prévient que s'il est bloqué par le capitaine
       if (s.stuck && s.stuck.k !== 'freight') out.push({ key: 'agent:' + s.uid + ':' + s.stuck.at, title: s.nom + M(' : l\'agent est bloqué'), body: s.stuck.text });
     } else if (s.ready && game.dayOf(s.ready) === game.day) {
-      out.push({ key: 'quay:' + s.uid + ':' + s.ready, title: s.nom + (s.contract ? M(' est chargé') : M(' est libre à quai')), body: s.contract ? M('Prêt à appareiller de ') + name(s.port) + M(' pour ') + name(s.contract.to) + '.' : M('Le fret est payé. Le navire attend tes ordres à ') + name(s.port) + '.' });
+      out.push({ key: 'quay:' + s.uid + ':' + s.ready, title: s.nom + (s.contract ? M(' est chargé') : M(' est libre à quai')), body: s.contract ? M('Prêt à partir de ') + name(s.port) + M(' pour ') + name(s.contract.to) + '.' : M('La cargaison est payée. Le navire attend tes ordres à ') + name(s.port) + '.' });
     } else if (!s.laidUp && (s.lastActionDay || 0) < game.day) { idle++; only = s; }
   });
   if (idle) out.push({ key: 'day:' + game.day, title: M('Jour ') + game.day + M(' : où va-t-on, capitaine ?'), body: idle > 1 ? idle + M(' navires sont prêts à partir.') : only.nom + M(' est prêt à partir de ') + name(only.port) + '.' });

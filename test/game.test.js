@@ -662,7 +662,7 @@ test('Fret au temps : payé seulement les jours en mer, jours à quai perdus, ni
   }
   const daysAtSea = to.days - 1;
   assert.equal(p.fin.time, to.rate * 160 * daysAtSea, 'une journée payée par jour de mer');
-  assert.ok(g.log.some((l) => l.kind === 'unload' && l.text.includes('fret au temps')));
+  assert.ok(g.log.some((l) => l.kind === 'unload' && l.text.includes('termine sa location')));
   // le contrat est terminé : un fret de voyage redevient possible
   if (s.trip) {
     const t1 = landing(g, s);
@@ -825,7 +825,7 @@ test('Entrée au port : le navire attend devant le port et il faut accoster à l
   assert.equal(g.status(p), st0 + 11, 'nouveau port desservi (+10) et port maîtrisé (+1)');
   assert.equal(s.trip, null);
   assert.equal(s.port, 'londres', 'le navire est entré au port');
-  assert.ok(g.log.some((l) => l.kind === 'pilot' && /port maîtrisé/.test(l.text)));
+  assert.ok(g.log.some((l) => l.kind === 'pilot' && /navire garé sans remorqueurs/.test(l.text)));
 });
 
 test('Entrée au port : les remorqueurs accostent le navire (300 pièces) ; sans fonds, il faut piloter', () => {
@@ -965,7 +965,7 @@ test('Sortie du port à la barre, remorqueurs seulement avec les fonds, propulse
   const out = ok(g, id, 'pilot', { mode: 'out', steps: pilotSteps(g, id, 'out') });
   assert.equal(out.mastered, false);
   assert.equal(g.status(p), st0);
-  assert.ok(g.log.some((l) => l.kind === 'pilot' && l.text.includes('fenêtre franchie')));
+  assert.ok(g.log.some((l) => l.kind === 'pilot' && l.text.includes('sortie réussie')));
   // sortie ratée avec les fonds : les remorqueurs sortent le navire (300 pièces)
   const m0 = p.money;
   ok(g, id, 'pilot', { ok: false, mode: 'out' });
@@ -1260,7 +1260,7 @@ test('Hauts-fonds : mers peu profondes, échouage, remorqueurs, champ ignoré', 
     g.tick((s.trip.t0 + s.trip.t1) / 2 + 1);
     const r = g.act(id, 'shoal', { steps: fieldSteps(g, id, 'shoal') }, T0 + 5);
     assert.equal(r.ok, false);
-    assert.ok(/Pas de hauts-fonds/.test(r.error));
+    assert.ok(/Pas de bancs de sable/.test(r.error));
   }
 
   // passage à la barre sans toucher le fond : aucun dégât
@@ -1274,7 +1274,7 @@ test('Hauts-fonds : mers peu profondes, échouage, remorqueurs, champ ignoré', 
     assert.equal(r.ok, false, 'avant la mi-traversée, les hauts-fonds ne sont pas en vue');
     assert.ok(/pas encore/.test(r.error));
     a.g.tick(a.mid);
-    assert.ok(a.g.log.some((l) => l.kind === 'shoal' && /hauts-fonds/.test(l.text) && /mer du Nord/.test(l.text)), 'le quart signale les hauts-fonds');
+    assert.ok(a.g.log.some((l) => l.kind === 'shoal' && /bancs de sable/.test(l.text) && /mer du Nord/.test(l.text)), 'le quart signale les hauts-fonds');
     r = ok(a.g, a.id, 'shoal', { steps: fieldSteps(a.g, a.id, 'shoal') }, a.mid + 1);
     assert.equal(r.hits, 0);
     assert.equal(a.s.cond, 100);
@@ -1337,7 +1337,7 @@ test('Hauts-fonds : mers peu profondes, échouage, remorqueurs, champ ignoré', 
     assert.ok(a.s.trip.enter, 'le navire attend devant le port');
     ok(a.g, a.id, 'pilot', { mode: 'in', steps: pilotSteps(a.g, a.id, 'in') }, t1 + 2);   // accostage à la barre
     assert.equal(a.s.port, 'rotterdam');
-    assert.ok(a.g.log.some((l) => l.kind === 'arrive' && /hauts-fonds passés par les remorqueurs/.test(l.text)));
+    assert.ok(a.g.log.some((l) => l.kind === 'arrive' && /bancs de sable passés avec les remorqueurs/.test(l.text)));
     assert.equal(a.p.fin.tugs, GL.TUG_FEE);
 
     const b = shoalGame('caboteur');
@@ -1347,7 +1347,7 @@ test('Hauts-fonds : mers peu profondes, échouage, remorqueurs, champ ignoré', 
     b.g.tick(t1b + 1);
     ok(b.g, b.id, 'pilot', { mode: 'in', steps: pilotSteps(b.g, b.id, 'in') }, t1b + 2);   // accostage à la barre
     assert.equal(b.s.port, 'rotterdam');
-    assert.ok(b.g.log.some((l) => l.kind === 'arrive' && /hauts-fonds passés sans pilote/.test(l.text)));
+    assert.ok(b.g.log.some((l) => l.kind === 'arrive' && /bancs de sable passés sans pilote/.test(l.text)));
     assert.ok(b.s.cond <= 100 - GL.SHOAL_MISS, 'la coque a trinqué');
     assert.equal(b.p.fin.tugs, 0);
   }
@@ -1533,7 +1533,7 @@ test('Manoeuvre de port : le serveur rejoue les entrees du capitaine (revue C2)'
   const out = ok(g, id, 'pilot', { mode: 'in', steps: pilotSteps(g, id, 'in') }, T0 + 2000);
   assert.equal(out.mastered, true, 'le port est maitrise apres un accostage rejoue');
   assert.ok(p.mastered.londres);
-  assert.ok(g.log.some((l) => l.kind === 'pilot' && /port maîtrisé/.test(l.text)));
+  assert.ok(g.log.some((l) => l.kind === 'pilot' && /navire garé sans remorqueurs/.test(l.text)));
 });
 
 test('Manoeuvre de port : declarer un resultat sans trace ne vaut rien (revue C2)', () => {
@@ -1906,7 +1906,7 @@ test('panne : le navire arrêté n\'avance plus, puis repart ; sans ordre le sec
   assert.ok(Math.abs(s.trip.t1 - (t1 + 12 * HOUR)) < 60000, 'cinq heures d\'attente et sept de réparation');
   assert.ok(Math.abs(GL.progress(s.trip, t + 5 * HOUR) - e) < 1e-6);
   const b = atSeaWith('machine'); b.g.tick(b.t + 20 * HOUR);
-  assert.equal(b.s.trip.ev, null); assert.ok(b.g.log.some((x) => /le second a choisi/.test(x.text)));
+  assert.equal(b.s.trip.ev, null); assert.ok(b.g.log.some((x) => /ton second a choisi/.test(x.text)));
 });
 
 test('panne sèche : la soute vide arrête le navire, et le ravitailleur se paie très cher', () => {
@@ -2253,13 +2253,13 @@ test('travaux à quai : chantier et soute prennent des heures, à la suite, et r
   ok(g, id, 'repair', { target: 100 }); ok(g, id, 'refuel', { qty: 400 });
   assert.deepEqual([s.cond, s.fuel], [50, 100], 'rien n\'est fait sur-le-champ');
   assert.equal(s.yard.until, T0 + yard); assert.equal(s.bunker.t0, T0 + yard); assert.equal(s.bunker.until, T0 + yard + bunker);
-  assert.match(g.act(id, 'sail', { to: offers[0].to }, T0 + HOUR).error, /chantier/);
+  assert.match(g.act(id, 'sail', { to: offers[0].to }, T0 + HOUR).error, /En réparation/);
   assert.match(g.act(id, 'sellship', { uid: s.uid }, T0 + HOUR).error, /travaux/i);
   assert.equal(g.act(id, 'repair', { target: 100 }, T0 + HOUR).ok, false, 'déjà commandé');
   ok(g, id, 'charter', { offer: offers[0].id }, T0 + HOUR); assert.equal(s.load.t0, s.bunker.until);
   const end = s.load.until; ok(g, id, 'refuel', { qty: 200 }, T0 + 2 * HOUR);
   assert.equal(s.bunker.qty, 600); assert.equal(s.load.until, end + HOUR, 'le chargement recule');
-  g.tick(T0 + yard + 1000); assert.deepEqual([s.cond, s.yard], [100, null]); assert.match(g.act(id, 'sail', { to: offers[0].to }, T0 + yard + 2000).error, /Ravitaillement/);
+  g.tick(T0 + yard + 1000); assert.deepEqual([s.cond, s.yard], [100, null]); assert.match(g.act(id, 'sail', { to: offers[0].to }, T0 + yard + 2000).error, /Plein en cours/);
   g.tick(s.load.until); assert.deepEqual([s.fuel, s.bunker, s.load], [700, null, null]);
 });
 
