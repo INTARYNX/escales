@@ -141,6 +141,7 @@
 
   function connect() {
     if (es) { es.close(); es = null; }
+    journal = []; journalSeq = 0;   // la première vue du serveur apporte le journal entier
     // la session passe par un cookie HttpOnly posé à l'inscription : le jeton ne voyage plus dans l'URL
     es = new EventSource('/api/stream?salon=' + encodeURIComponent(salon));
     es.addEventListener('state', function (e) {
@@ -160,6 +161,18 @@
     });
   }
 
+  // la dernière vue reste sur l'appareil : au rechargement le jeu réapparaît aussitôt, le serveur la remplace ensuite
+  function keepView() { if (snap && token && myId) ls('pe.view', JSON.stringify({ token: token, id: myId, lang: I18N.lang, skew: clockSkew, snap: snap })); }
+  function restoreView() {
+    try {
+      const v = JSON.parse(ls('pe.view'));
+      if (!v || v.token !== token || v.lang !== I18N.lang) return;
+      myId = v.id; clockSkew = v.skew; snap = v.snap; journal = snap.log || [];
+      render();
+    } catch (e) { snap = null; document.body.classList.add('booting'); }   // vue d'une ancienne version : on attend le serveur
+  }
+  function showJoin() { document.body.classList.remove('booting'); $('join').className = ''; }
+
   const readJson = function (r) { return r.text().then(function (t) { return JSON.parse(t, I18N.revive); }); };
   function doJoin(name, room, pace, cb) {
     const company = $('j-company').value.trim(), home = $('j-home').value || 'hambourg';
@@ -170,8 +183,7 @@
         if (!out.ok) { $('j-msg').textContent = out.error || M('Impossible de rejoindre.'); if (cb) cb(false); return; }
         myId = out.id; token = out.token; salon = room; myName = name;
         ls('pe.token', token); ls('pe.name', name); ls('pe.salon', salon); ls('pe.pace', pace); ls('pe.company', company); ls('pe.home', home); ls('pe.diff', diff);
-        // au rechargement, l'attente reste à l'écran jusqu'à la première vue de la partie (voir render)
-        if (!$('join').classList.contains('splash')) $('join').classList.add('off');
+        $('join').classList.add('off');
         connect(); resumeNotif();
         if (cb) cb(true);
       })
@@ -191,7 +203,7 @@
   function render() {
     if (!snap) return;
     const m = me();
-    if ($('join').classList.contains('splash')) $('join').className = 'off';
+    document.body.classList.remove('booting');
     renderHud(m);
     renderChalk(m);
     renderFleet(m);
@@ -1503,8 +1515,11 @@
     if ($('j-diff')) $('j-diff').value = ls('pe.diff') || 'expert';
     if (token && myName) {
       $('j-name').value = myName; $('j-salon').value = salon; $('j-pace').value = pace;
-      doJoin(myName, salon, pace, function (ok) { if (!ok) { token = null; $('join').className = ''; $('j-msg').textContent = M('Session expirée : reprends ton nom.'); } });
-    } else $('join').className = '';   // le formulaire ne s'affiche qu'à qui n'a pas de compagnie : pas d'éclair au rechargement
+      restoreView();
+      doJoin(myName, salon, pace, function (ok) { if (!ok) { token = null; showJoin(); $('j-msg').textContent = M('Session expirée : reprends ton nom.'); } });
+    } else showJoin();   // le formulaire ne s'affiche qu'à qui n'a pas de compagnie
+    window.addEventListener('pagehide', keepView);
+    document.addEventListener('visibilitychange', function () { if (document.hidden) keepView(); });
     // classement final : continuer la partie
     const fc = $('final-continue');
     if (fc) fc.addEventListener('click', function () { act('keepgoing', {}); });
