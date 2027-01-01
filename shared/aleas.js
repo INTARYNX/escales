@@ -105,6 +105,13 @@
       { k: 'pompes', label: M('Se battre pour le navire'), cost: function (c) { return n(3 * c.u); }, h: function () { return 20; }, risk: M('plus d\'une chance sur deux de le perdre'), fx: function (c, r) { return r < 0.45 ? { hull: -4, rep: 2, text: M('Vingt heures aux pompes, un paillet sur la brèche : il flotte encore. Au chantier, vite.') } : { sink: true, text: M('Les pompes ont calé l\'une après l\'autre. L\'équipage a eu le temps de gagner les canots.') }; } },
       { k: 'echoue', label: M('L\'échouer sur un haut-fond'), cost: function (c) { return n(10 * c.u); }, h: function () { return 40; }, risk: M('une fois sur quatre, il sombre avant'), fx: function (c, r) { return r < 0.75 ? { cargo: 30, text: M('Posé sur le sable, vidé, rapiécé, déséchoué par deux remorqueurs.') } : { sink: true, text: M('Le haut-fond était à deux milles. Il a coulé avant.') }; } },
       { k: 'quitte', label: M('Abandonner le navire'), risk: M('tout l\'équipage est sauvé, le navire et sa cargaison sont perdus'), fx: function () { return { sink: true, rep: 2, text: M('Canots à la mer. Tout l\'équipage est sauf et regarde le navire s\'en aller.') }; } }] },
+    bagarre: { title: M('Bagarre dans le poste d\'équipage'), def: 'calme', wait: 6, text: function (c) { return M('Les couteaux ne sont pas loin. Moral de l\'équipage : ') + n(c.morale) + M(' sur 100.'); }, opts: [
+      { k: 'calme', label: M('Ouvrir une caisse et faire la paix'), cost: function (c) { return n(100 + 0.5 * c.u); }, h: function () { return 1; }, fx: function () { return { morale: 10, text: M('Tout le monde a trinqué. Jusqu\'à la prochaine fois.') }; } },
+      { k: 'fers', label: M('Consigner les meneurs'), h: function () { return 5; }, risk: M('le navire tourne à effectif réduit, et on s\'en souviendra'), fx: function () { return { morale: -8, text: M('Les meneurs sont consignés. Le silence à table est glacial.') }; } }] },
+    mutinerie: { title: M('Grève à bord'), stop: true, def: 'prime', text: function (c) { return M('L\'équipage a stoppé la machine. Moral : ') + n(c.morale) + M(' sur 100.'); }, opts: [
+      { k: 'prime', label: M('Accorder une prime'), cost: function (c) { return n(200 + 3 * c.u); }, h: function () { return 3; }, fx: function () { return { morale: 30, text: M('La prime est sur la table, la machine repart.') }; } },
+      { k: 'parler', label: M('Négocier au carré'), h: function () { return 12; }, risk: M('une chance sur deux d\'y passer une journée de plus'), fx: function (c, r) { return r < 0.5 ? { morale: 15, text: M('Des promesses, du café, et le travail a repris.') } : { h: 24, morale: -5, text: M('Un jour et demi de palabres avant que quelqu\'un retourne à la machine.') }; } },
+      { k: 'menace', label: M('Menacer de les débarquer'), h: function () { return 2; }, risk: M('une chance sur deux de sabotage'), fx: function (c, r) { return r < 0.5 ? { morale: -10, text: M('Ils ont repris leur poste, les dents serrées.') } : { h: 10, hull: 6, morale: -15, text: M('Une vanne « oubliée » ouverte pendant la nuit : salle des machines inondée.') }; } }] },
     // ---- zones à risque
     zone: { title: M('Zone à risque droit devant'), def: 'convoi', text: function (c) { return M('La route traverse ') + zn(c) + ' : ' + MONDE.levelOf(c.t) + ' (' + n(c.t) + M(' sur 100), environ ') + n(c.zh) + M(' heures de traversée.') + (MONDE.ZONE[c.zone].kind === 'pirates' ? M(' Les pirates visent les navires lents.') : M(' Des navires marchands y ont été visés.')); }, opts: [
       { k: 'droit', label: M('Traverser tout droit'), risk: M('risque entier'), fx: function () { return { mult: 1, text: M('Cap maintenu à travers la zone.') }; } },
@@ -131,7 +138,9 @@
   const SEAWORTHY = 45;   // état au-dessous duquel un navire n'est plus apte à la mer
   function hazards(s) {
     const k = (100 - s.cond) / 100, x3 = s.x * s.x * s.x, gale = s.bft >= 8 ? s.bft - 7 : 0, h = {};
-    h.machine = 0.010 * Math.exp(4 * k) * x3 * (1 + 0.3 * gale);
+    h.machine = 0.010 * Math.exp(4 * k) * x3 * (1 + 0.3 * gale) * (s.morale >= 80 ? 0.7 : 1);   // un équipage content graisse ses machines
+    if (s.morale < 50) h.bagarre = 0.15 * (50 - s.morale) / 50;
+    if (s.morale < 40) h.mutinerie = 0.4 * (40 - s.morale) / 40;
     h.noir = 0.005 * Math.exp(3 * k);
     h.barre = 0.003 * Math.exp(3 * k) * (1 + 1.5 * gale);
     h.feu = 0.002 * Math.exp(3 * k) * x3 * (s.danger ? 2 : 1);

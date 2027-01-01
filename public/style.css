@@ -1,6 +1,7 @@
 :root{--surface:#0d1018;--ink-soft:#8b96a6;--gold:#d6bf82;--brass:#8f7d52;--wood:#996644;--wood-d:#774422;--wood-l:#b9793f;--ink:#e4e9ee;--navy:#33475c}
 .serif,.paper h2,.paper h3,.orders-title,.order,.chalk h2,.mapcard h3,#topbar .logo,#join h1{font-family:Georgia,"Times New Roman",Times,serif}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 /* pas de zoom à deux doigts ni au double toucher : la page zoomée pousse la barre du bas hors de l'écran */
 html,body{touch-action:pan-x pan-y}
 html{height:100%}
@@ -120,6 +121,11 @@ main{flex:1 1 auto;display:flex;flex-direction:column;width:100%}
 .pin{position:absolute;font:700 1.1px/1 ui-monospace,Menlo,monospace;font-size:clamp(7px,.72cqw,12px);color:#fff;background:rgba(6,12,22,.82);border:1px solid rgba(245,207,74,.6);border-radius:2px;padding:1px 3px;white-space:nowrap;transform:translate(0,-50%);line-height:1.1}
 .pin.r{transform:translate(-100%,-50%)}
 .pin.c{transform:translate(-50%,-50%)}
+#map-fleet{order:0;margin:10px 4px 0}
+#map-fleet button i{display:block}
+.why{font-weight:700;color:#5f5a4c}
+.coderow{display:flex;gap:6px;margin:4px 0 8px}
+.coderow input{flex:1;min-width:0;font:inherit;font-size:16px;padding:6px 8px;border:2px solid #444444;background:#fff;color:#1c1c1c}
 .mapcard{margin:12px 4px 0;background:#262b2e;border:5px solid #6e5a48;color:#e9e5d6;padding:8px 10px;font-size:12px}
 .mapcard h3{margin:0 0 3px;color:#d6bf82;font-size:13px;text-transform:uppercase;letter-spacing:.05em}
 .mapcard .dim{color:#d6dacf}
@@ -177,6 +183,7 @@ nav#tabs button.on{color:var(--gold);font-weight:700}
 #join .sub{color:#ffe9c4;font-size:11px;text-align:center;margin:0 0 10px;font-weight:700}
 #join label{display:block;margin:8px 0 3px;font-size:11px;color:#ffe9c4;font-weight:700;text-transform:uppercase;letter-spacing:.05em}
 #join input,#join select{width:100%;background:#f6f4ea;border:2px solid var(--wood-d);padding:7px 8px;font:inherit;color:#1c1c1c;min-height:38px}
+#join [data-resume]{margin-top:8px}
 #join .go{margin-top:12px;width:100%;min-height:46px;font-weight:800;font-size:16px;letter-spacing:.08em;background:#d6bf82;color:#2a1c06;border:2px solid #7a5c12;border-radius:2px}
 #join .small{color:#ffe9c4;margin:8px 0 0;text-align:center;font-weight:700}
 #toast{position:fixed;left:50%;bottom:80px;transform:translateX(-50%);z-index:10030;background:#2a1410;border:2px solid #a0564a;color:#ffd9cf;padding:7px 12px;border-radius:2px;font-size:12px;max-width:92vw;opacity:0;pointer-events:none;transition:opacity .2s}
@@ -339,7 +346,9 @@ body.ashore .paper{max-height:none;overflow:visible}
   .chalk .dim{font-size:16px}
   /* la carte prend la hauteur de l'écran et se fait glisser de gauche à droite */
   .mapwrap{overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
-  .mapin{height:clamp(300px,calc(100vh - 230px),744px);height:clamp(300px,calc(100svh - 230px),744px);aspect-ratio:1920/744}
+  .mapin{height:clamp(300px,calc(100vh - 300px),744px);height:clamp(300px,calc(100svh - 300px),744px);aspect-ratio:1920/744}
+  /* la liste des navires tient sur une ligne qu'on fait glisser */
+  #map-fleet{flex-wrap:nowrap;overflow-x:auto;margin-top:8px}#map-fleet button{flex:1 0 150px}
   .pin{font-size:13px;padding:2px 4px}
   .mapcard{font-size:16px}
   .mapcard h3{font-size:17px}

@@ -146,7 +146,8 @@
   }
 
   // g : contexte 1920×744 ; labels : rectangles des noms de ports, dans ce repère
-  function draw(g, snap, ownId, t, labels) {
+  // focus : le navire suivi, cerclé d'or
+  function draw(g, snap, ownId, t, labels, focus) {
     g.drawImage(build(), 0, 0);
     if (!snap) return;
     // météo : force du vent (Beaufort) sur quatre zones de mer, pour la journée
@@ -174,7 +175,9 @@
       const pt = WORLD.portById(pid); if (!pt) continue;
       const own = byPort[pid].filter(function (q) { return q.p.id === ownId; }), rest = byPort[pid].filter(function (q) { return q.p.id !== ownId; }).slice(0, 4);
       if (own.length) {
+        own.sort(function (a, b) { return (b.s.uid === focus) - (a.s.uid === focus); });   // le navire suivi est celui qu'on dessine
         const at = freeSpot(pt, 54, 74, taken), x = at[0], y = at[1] + 10, q = own[0];   // le cercle, et « TOI » au-dessus
+        if (q.s.uid === focus) { g.strokeStyle = '#ffe08a'; g.lineWidth = 5; g.beginPath(); g.arc(x, y, 31, 0, 7); g.stroke(); }
         taken.push([x - 27, y - 47, x + 27, y + 27]);
         g.fillStyle = 'rgba(0,20,48,.45)'; g.strokeStyle = 'rgba(255,255,255,.95)'; g.lineWidth = 2.5; g.beginPath(); g.arc(x, y, 25, 0, 7); g.fill(); g.stroke();
         PE.Ship.drawTop(g, x, y, 0, { id: q.s.id || (q.p.ship && q.p.ship.id), color: q.p.color, cond: q.s.cond, k: 2.1, v: 0 });
@@ -190,6 +193,7 @@
       (p.ships || (p.ship && p.trip ? [{ trip: p.trip }] : [])).forEach(function (s, k) {
         const tr = s.trip; if (!tr) return;
         const pos = WORLD.pointAt(tr.pts, window.GAMELIB.progress(tr, t)), x = wrapX(pos[0] * K), y = pos[1] * K, own = p.id === ownId;
+        if (own && s.uid === focus) { g.strokeStyle = '#ffe08a'; g.lineWidth = 5; g.beginPath(); g.arc(x, y, 33, 0, 7); g.stroke(); }
         if (own) { g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, 27, 0, 7); g.stroke(); }
         PE.Ship.drawTop(g, x, y, pos[2], { id: s.id || (p.ship && p.ship.id), color: p.color, cond: s.cond, k: 2.4, v: 12 });
         if (own) {   // « TOI » du côté du cercle où rien ne le cache

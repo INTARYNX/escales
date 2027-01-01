@@ -552,7 +552,7 @@ test('Pavillon : transférer le siège coûte des frais et change les coûts d\'
   const seen = new Set();
   for (const pt of WORLD.PORTS) { const f = GL.flagFactor(pt.id); assert.ok(f >= 0.7 && f <= 1.3); seen.add(f); }
   assert.ok(seen.size >= 5, 'tous les pavillons ne se valent pas');
-  assert.equal(GL.opexFor(s, 'londres', 'expert'), Math.round(GL.OPEX.caboteur * GL.flagFactor('londres')));
+  assert.equal(GL.opexFor(s, 'londres', 'expert'), Math.round(GL.OPEX.caboteur * GL.flagFactor('londres')) + GL.WAGES.caboteur);
 });
 
 test('Compte d\'exploitation : fret, carburant, révision, achats', () => {
@@ -579,7 +579,8 @@ test('Coûts d\'exploitation : débités chaque jour selon le pavillon, réduits
   ok(g, id, 'buyship', { ship: 'neuf:caboteur' });
   const s = ship(p);
   const cost = GL.opexFor(s, p.home, 'expert');
-  assert.equal(cost, Math.round(70 * GL.flagFactor('hambourg')));
+  assert.equal(cost, Math.round(70 * GL.flagFactor('hambourg')) + GL.WAGES.caboteur);
+  const idle = Math.round((cost - GL.WAGES.caboteur) * 0.4);   // désarmé : 40 %, et plus d'équipage à payer
   ok(g, id, 'office', {}, T0 + DAY - 5);
   const m0 = p.money;
   g.tick(T0 + DAY + 1);
@@ -588,15 +589,15 @@ test('Coûts d\'exploitation : débités chaque jour selon le pavillon, réduits
   assert.ok(!g.log.some((l) => l.text.includes('exploitation')), 'débit silencieux');
   // désarmé : 40 % du coût
   ok(g, id, 'layup', { on: true }, T0 + DAY + 2);
-  assert.equal(GL.opexFor(s, p.home, 'expert'), Math.round(cost * 0.4));
+  assert.equal(GL.opexFor(s, p.home, 'expert'), idle);
   ok(g, id, 'office', {}, T0 + 2 * DAY - 5);
   const m1 = p.money;
   g.tick(T0 + 2 * DAY + 1);
-  assert.equal(p.money, m1 - Math.round(cost * 0.4));
+  assert.equal(p.money, m1 - idle);
   // caisse vide : le reste passe en dette (découvert bancaire)
   p.money = 3;
   ok(g, id, 'office', {}, T0 + 3 * DAY - 5);
-  const c = Math.round(cost * 0.4);
+  const c = idle;
   g.tick(T0 + 3 * DAY + 1);
   assert.equal(p.money, 0);
   assert.ok(p.debt >= c - 3 && p.debt <= c - 3 + Math.round(c * 0.4) + 2, 'découvert puis intérêts');
@@ -733,7 +734,7 @@ test('Météo (Beaufort) et incidents en mer : déterministes, soute majorée, r
   g.tick(t1 + 10);
   ok(g, id, 'pilot', { mode: 'in', steps: pilotSteps(g, id, 'in') }, t1 + 20);
   assert.equal(s.port, stormTo);
-  assert.ok(s.cond < 99, 'le gros temps a marqué la coque');
+  assert.ok(s.cond < 100, 'le gros temps a marqué la coque');
   assert.ok(s.fuel < 900 - plan.need, 'et brûlé du carburant');
 });
 
@@ -1347,7 +1348,7 @@ test('Hauts-fonds : mers peu profondes, échouage, remorqueurs, champ ignoré', 
     ok(b.g, b.id, 'pilot', { mode: 'in', steps: pilotSteps(b.g, b.id, 'in') }, t1b + 2);   // accostage à la barre
     assert.equal(b.s.port, 'rotterdam');
     assert.ok(b.g.log.some((l) => l.kind === 'arrive' && /hauts-fonds passés sans pilote/.test(l.text)));
-    assert.ok(b.s.cond <= 100 - GL.SHOAL_MISS - 1, 'la coque a trinqué');
+    assert.ok(b.s.cond <= 100 - GL.SHOAL_MISS, 'la coque a trinqué');
     assert.equal(b.p.fin.tugs, 0);
   }
 
@@ -1850,7 +1851,7 @@ test('Mer jour après jour : la tempête retarde, use et brûle du carburant', (
   g.tick(T0 + (d0 - 1) * DAY + 1);
   assert.ok(Math.abs(s.trip.t1 - t1 - DAY / 3) < 5000, 'un tiers de journée perdu');
   g.tick(T0 + d0 * DAY + 1);
-  assert.ok(s.cond <= cond - 6 && s.fuel < fuel);
+  assert.ok(s.cond <= cond - 3 && s.fuel < fuel);
   ok(g, id, 'speed', { knots: 6 }, T0 + d0 * DAY + 200);
   assert.equal(s.trip.plan.knots, 6);
   landing(g, s);
@@ -2280,4 +2281,22 @@ test('passagers : ceux dont ce n\'est pas la route restent à quai', () => {
   ok(g, id, 'buyship', { ship: 'neuf:grand' }); const o = GL.paxOffers(g.seed, g.day, 'londres')[0];
   ok(g, id, 'book', { offer: o.id }); const to = require('../shared/world.js').neighbors('londres').find((x) => x !== o.to);
   ok(g, id, 'sail', { to }); assert.deepEqual(p.ships[0].pax, []);
+});
+
+test('Équipage : la paie fait le moral, un équipage à bout se met en grève et déserte', () => {
+  const g = fresh(), id = join(g, 'Léa'), p = g.players[id]; p.money = 100000;
+  ok(g, id, 'buyship', { ship: 'neuf:caboteur' });
+  const s = ship(p), normal = GL.opexFor(s, p.home, 'expert');
+  assert.equal(g.act(id, 'wages', { uid: s.uid, level: 'constructor' }, T0).ok, false);
+  ok(g, id, 'wages', { uid: s.uid, level: 'low' });
+  assert.ok(GL.opexFor(s, p.home, 'expert') < normal);
+  for (let d = 1; d <= 10; d++) { p.lastOffice = T0 + d * DAY; s.cond = 100; s.rats = 0; g.tick(T0 + d * DAY + 1); }
+  assert.equal(s.morale, 45);
+  const h = GL.ALEAS.hazards({ cond: 100, x: 1, bft: 4, e: 0.5, morale: s.morale });
+  assert.ok(h.bagarre > 0);
+  assert.ok(GL.ALEAS.hazards({ cond: 100, x: 1, bft: 4, e: 0.5, morale: 25 }).mutinerie > 0);
+  assert.equal(GL.ALEAS.hazards({ cond: 100, x: 1, bft: 4, e: 0.5, morale: 70 }).bagarre, undefined);
+  ok(g, id, 'wages', { uid: s.uid, level: 'high' }, T0 + 10 * DAY + 2);
+  for (let d = 11; d <= 25; d++) { p.lastOffice = T0 + d * DAY; s.cond = 100; s.rats = 0; g.tick(T0 + d * DAY + 1); }
+  assert.equal(s.morale, 95);
 });

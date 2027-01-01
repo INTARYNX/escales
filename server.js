@@ -307,6 +307,12 @@ function createServer(opts) {
       if (p === '/api/stream' && req.method === 'GET') return stream(req, res, url);
       if (p === '/api/join' && req.method === 'POST') {
         const b = await readBody(req);
+        // reprise depuis un autre appareil : le code ne crée ni partie ni capitaine
+        if (b.resume) {
+          if (!allowRate('ip:' + ipOf(req), RATE_IP, Date.now())) return json(res, 429, { ok: false, error: M('Trop de demandes : ralentis un peu.') });
+          const known = rooms.get(slugOf(b.salon));
+          if (!known || !known.game.byToken(b.token)) return json(res, 404, { ok: false, error: M('Code de reprise inconnu.') });
+        }
         const diff = DIFFS[b.diff] ? b.diff : 'expert';
         const minutes = DURATIONS.indexOf(Number(b.minutes)) >= 0 ? Number(b.minutes) : 0;
         const got = getRoom(slugOf(b.salon), b.pace === 'vif' ? 'vif' : 'reel', { diff: diff, minutes: minutes }, true, ipOf(req));

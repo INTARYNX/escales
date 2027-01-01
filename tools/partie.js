@@ -14,7 +14,7 @@ const model = (s) => GL.SHIPS.find((m) => m.id === s.id), when = (t) => 'J' + (1
 
 // repair : état sous lequel il révise ; rush : frets pressés ; smug : contrebande ; time : frets au temps ; fleet : navires au plus
 const CAPS = [
-  { name: 'Soigneux', home: 'rotterdam', repair: 80, rush: true, fleet: 5, hours: [8, 13, 20] },
+  { name: 'Soigneux', home: 'rotterdam', repair: 80, rush: true, pay: 'high', fleet: 5, hours: [8, 13, 20] },
   { name: 'Presse', home: 'hambourg', repair: 70, rush: true, only: true, fleet: 4, hours: [8, 20] },
   { name: 'Quotidien', home: 'londres', repair: 60, fleet: 3, hours: [20] },
   { name: 'Weekend', home: 'manille', repair: 75, agent: true, fleet: 3, hours: [10, 20], week: true },
@@ -22,7 +22,7 @@ const CAPS = [
   { name: 'Passeur', home: 'hongkong', repair: 70, smug: true, fleet: 4, hours: [9, 19] },
   { name: 'Auxtemps', home: 'newyork', repair: 70, time: true, fleet: 4, hours: [9, 20] },
   { name: 'Negligent', home: 'dakar', repair: 0, rush: true, fleet: 5, hours: [8, 20] },
-  { name: 'Radin', home: 'singapour', repair: 35, fleet: 4, hours: [12] },
+  { name: 'Radin', home: 'singapour', repair: 35, pay: 'low', fleet: 4, hours: [12] },
   { name: 'Grandnord', home: 'pointhope', repair: 70, fleet: 3, hours: [8, 20], roam: true },
   { name: 'Singe', home: 'rio', ape: true }, { name: 'Macaque', home: 'tokyo', ape: true }];
 
@@ -115,6 +115,7 @@ function captain(c, t) {
     if (s.trip && s.trip.enter) act(c, t, 'pilot', { mode: 'in', steps: rnd() < 0.7 ? trace('in', s.trip.to, !!md.thruster) : null });
     if (s.trip || !s.port || (s.quarantine && s.quarantine.until > g.day)) continue;
     if (c.agent && !s.agent) act(c, t, 'agent', { uid: s.uid, on: true });
+    if (c.pay && s.pay !== c.pay) act(c, t, 'wages', { uid: s.uid, level: c.pay });
     if (s.laidUp) { act(c, t, 'layup', { on: false }); continue; }
     if ((s.cond < c.repair || (s.rats && c.repair)) && p.money > 4000) act(c, t, 'repair', { target: 100 });
     if (s.unload && s.time) continue; if (s.load) continue;
@@ -149,7 +150,7 @@ const junk = () => pick([null, undefined, -1, 0, NaN, Infinity, '', 'x', '__prot
 function ape(c, t) {
   for (let q = 0; q < 1 + rnd() * 6; q++) {
     const p = g.players[c.id], s = p.ships[p.active], md = s && model(s), to = s && s.contract ? s.contract.to : pick(s && s.port ? W.neighbors(s.port) : ['rio']), sm = g.smuggleOffer(p);
-    const A = { charter: { offer: s && s.port ? (pick(g.offers(s.port)) || {}).id : 0 }, time: { offer: s && s.port ? (g.timeOffer(s.port) || {}).id : 0 }, sail: { to, knots: pick([0, 8, 12, 20, undefined]), cover: rnd() < 0.3 }, smuggle: { offer: sm && sm.id }, alea: { choice: s && s.trip && s.trip.ev ? pick(ALEAS.describe(s.trip.ev).options).k : 'x' }, speed: { knots: Math.floor(rnd() * 25) }, advance: {}, book: { offer: s && s.port ? (pick(GL.paxOffers(SEED, g.day, s.port)) || {}).id : 0 }, refuel: { qty: Math.ceil(rnd() * 400) }, buyship: { ship: rnd() < 0.5 ? (pick(g.market()) || {}).id : 'neuf:' + pick(GL.SHIPS).id }, rename: { uid: s && s.uid, name: pick(['a', 'é'.repeat(99), 'Zoé']) }, sellship: { uid: s && s.uid }, repair: { target: pick([50, 85, 100]) }, layup: { on: rnd() < 0.4 }, selectship: { i: Math.floor(rnd() * (p.ships.length + 0.2)) }, office: {}, agent: { uid: s && s.uid, on: rnd() < 0.4 }, loan: { amount: Math.round(rnd() * 9000) }, repay: { amount: Math.round(rnd() * 9000) }, homeport: { port: s && s.port }, bust: {},
+    const A = { charter: { offer: s && s.port ? (pick(g.offers(s.port)) || {}).id : 0 }, time: { offer: s && s.port ? (g.timeOffer(s.port) || {}).id : 0 }, sail: { to, knots: pick([0, 8, 12, 20, undefined]), cover: rnd() < 0.3 }, smuggle: { offer: sm && sm.id }, alea: { choice: s && s.trip && s.trip.ev ? pick(ALEAS.describe(s.trip.ev).options).k : 'x' }, speed: { knots: Math.floor(rnd() * 25) }, advance: {}, book: { offer: s && s.port ? (pick(GL.paxOffers(SEED, g.day, s.port)) || {}).id : 0 }, refuel: { qty: Math.ceil(rnd() * 400) }, buyship: { ship: rnd() < 0.5 ? (pick(g.market()) || {}).id : 'neuf:' + pick(GL.SHIPS).id }, rename: { uid: s && s.uid, name: pick(['a', 'é'.repeat(99), 'Zoé']) }, sellship: { uid: s && s.uid }, repair: { target: pick([50, 85, 100]) }, layup: { on: rnd() < 0.4 }, selectship: { i: Math.floor(rnd() * (p.ships.length + 0.2)) }, office: {}, wages: { uid: s && s.uid, level: pick(['low', 'normal', 'high']) }, agent: { uid: s && s.uid, on: rnd() < 0.4 }, loan: { amount: Math.round(rnd() * 9000) }, repay: { amount: Math.round(rnd() * 9000) }, homeport: { port: s && s.port }, bust: {},
       pilot: s && s.trip && s.trip.enter ? { mode: 'in', steps: trace('in', s.trip.to, !!md.thruster) } : { mode: 'out', to, steps: null }, rescue: { steps: raft }, ice: pick([{ start: true }, { tug: true }, { steps: [] }]), shoal: pick([{ start: true }, { tug: true }, { steps: [[1, 5]] }]), emote: { k: pick(['bravo', 'x']) }, daily: { key: (pick(p.daily && p.daily.items || []) || {}).key, choice: pick(['yes', 'no']) }, say: { text: pick(['salut', '', '<script>', 'x'.repeat(5000)]) } };
     const type = !s ? pick(['buyship', 'bust', 'loan', 'office']) : pick(Object.keys(A).concat(s.trip ? ['alea', 'selectship'] : ['refuel', 'sail', 'sail'])); let d = A[type];
     if (rnd() < 0.15) for (const k of Object.keys(d)) if (rnd() < 0.6) d[k] = junk(); if (rnd() < 0.02) d = junk();
@@ -187,10 +188,10 @@ console.log('Une partie, ' + CAPS.length + ' capitaines, ' + DAYS + ' jours, ' +
 CAPS.map((c) => ({ c, p: g.players[c.id] })).sort((a, b) => g.status(b.p) - g.status(a.p)).forEach(({ c, p }) => console.log('  ' + c.name.padEnd(11) + 'statut ' + String(g.status(p)).padStart(5) + '  actifs ' + String(g.assets(p)).padStart(8) + '  navires ' + p.ships.length + '  perdus ' + String(c.wrecks).padStart(2) + '  faillites ' + c.busts));
 console.log('\nFrets pressés livrés à l\'heure : ' + rush.ok + ' sur ' + rush.n + '\n\nChances affichées et vraies');
 for (const k in odds) { const o = odds[k], z = o[3] ? (o[2] - o[1]) / Math.sqrt(o[3]) : 0; console.log('  ' + k.padEnd(38) + (o[0] ? 'affiché ' + Math.round(100 * o[1] / o[0]) + ' %, vrai ' + Math.round(100 * o[2] / o[0]) + ' % sur ' + o[0] + ' cas' : 'aucun cas')); if (Math.abs(z) > 4) B('chances fausses : ' + k, 'écart de ' + z.toFixed(1) + ' écarts types'); }
-const want = { action: ['charter', 'time', 'sail', 'smuggle', 'alea', 'speed', 'advance', 'refuel', 'buyship', 'rename', 'sellship', 'repair', 'layup', 'selectship', 'office', 'loan', 'repay', 'bust', 'homeport', 'pilot', 'rescue', 'ice', 'shoal', 'keepgoing', 'emote', 'daily', 'say', 'agent', 'book'], passagers: Object.keys(GL.PAX),
+const want = { action: ['charter', 'time', 'sail', 'smuggle', 'alea', 'speed', 'advance', 'refuel', 'buyship', 'rename', 'sellship', 'repair', 'layup', 'selectship', 'office', 'loan', 'repay', 'bust', 'homeport', 'pilot', 'rescue', 'ice', 'shoal', 'keepgoing', 'emote', 'daily', 'say', 'agent', 'book', 'wages'], passagers: Object.keys(GL.PAX),
   'imprévu': Object.keys(ALEAS.EV), choix: [].concat(...Object.keys(ALEAS.EV).map((k) => ALEAS.EV[k].opts.map((o) => k + '/' + o.k))), port: W.PORTS.map((x) => x.id), fret: [...new Set([].concat(...W.PORTS.map((x) => [].concat(...[1, 60, 120, 200, 300].map((d) => GL.offersFor(SEED, d, x.id).map((o) => o.good))))))], contrebande: Object.keys(TRAFIC.KINDS), 'navire en mer': GL.SHIPS.map((s) => s.id),
   'télégramme': ['passager', 'courrier', 'caisse', 'soute', 'chantier', 'prime', 'marins', 'rumeur', 'peche', 'epave', 'bouteille'], notification: ['wreck', 'enter', 'late', 'alea', 'fuel', 'ice', 'shoal', 'raft', 'quay', 'day', 'agent'], 'décidé par': ['le joueur', 'le second'],
-  situation: ['fin de partie', 'dernier navire perdu', 'flotte saisie', 'assurance réduite', 'assurance de guerre', 'quarantaine', 'fret pressé', 'caisse pillée', 'grande affaire gagnée', 'au chantier', 'à la soute', 'chantier et soute à la suite', 'passagers débarqués', 'passagers en retard', 'passagers restés à quai'], journal: ['rats', 'quarantine', 'world', 'wreck', 'ice', 'shoal', 'tugs', 'office', 'rescue', 'agent', 'pax'] };
+  situation: ['fin de partie', 'dernier navire perdu', 'flotte saisie', 'assurance réduite', 'assurance de guerre', 'quarantaine', 'fret pressé', 'caisse pillée', 'grande affaire gagnée', 'au chantier', 'à la soute', 'chantier et soute à la suite', 'passagers débarqués', 'passagers en retard', 'passagers restés à quai'], journal: ['rats', 'quarantine', 'world', 'wreck', 'ice', 'shoal', 'tugs', 'office', 'rescue', 'agent', 'pax', 'crew'] };
 console.log('\nCe qui a été joué'); let miss = 0;
 for (const k in want) { const no = want[k].filter((x) => !(seen[k] || {})[x]); miss += no.length; console.log('  ' + k.padEnd(14) + (want[k].length - no.length) + ' sur ' + want[k].length + (no.length ? '   jamais : ' + no.join(', ') : '')); }
 console.log('\n' + (Object.keys(bad).length ? 'ANOMALIES' : 'Aucune anomalie.')); for (const k in bad) console.log('  ' + bad[k].fois + ' × ' + k + '   (' + bad[k].ex.slice(0, 160) + ')');
