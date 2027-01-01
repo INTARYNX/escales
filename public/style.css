@@ -239,6 +239,7 @@ body.ashore .cabin{display:flex;flex-direction:column}
 body.ashore .bulkhead,body.ashore .clipboard{display:none}
 body.ashore .scene{display:block;position:relative;border-bottom:4px solid #1a1210;line-height:0}
 #room{display:block;width:100%;height:min(37.5vw,42vh);min-height:140px;object-fit:cover;object-position:50% 50%}
+body.at-broker #room{height:min(57.8vw,46vh);object-position:50% 15%}
 /* navires en vente : portrait à gauche, au-dessus du texte sur téléphone */
 .shipline{display:grid;grid-template-columns:256px 1fr auto;gap:4px 14px;align-items:start;padding:10px 0}
 .shipcv{grid-row:1/3;width:100%;height:auto;display:block;border:2px solid #444444;box-shadow:1px 2px 4px rgba(0,0,0,.35)}

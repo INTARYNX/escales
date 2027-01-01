@@ -1,4 +1,4 @@
-/* Escales — le bureau de la compagnie et l'entrée du courtier maritime, en 1280×240.
+/* Escales — le bureau de la compagnie et l'entrée du courtier maritime : 1280×240 et 1280×370.
    Ce sont des lieux à terre : le décor occupe toute la largeur (les écrans étroits n'en montrent que le centre, x de 0 à 640).
    Composition d'après les écrans du jeu d'origine : planisphère au mur, bureau d'acajou et fauteuils de cuir ;
    façade de briques, portes ouvertes, tapis rouge et ascenseur. */
@@ -103,51 +103,59 @@
     chair(g, 220, 218, 104, 40); chair(g, 476, 218, 104, 40); g.restore();
   }
 
+  // proportions de l'écran d'origine (640×370) : portes deux fois plus hautes que larges, ascenseur ouvert au fond du hall
+  const BH = 370;
   function broker(g) {
-    // briques
-    for (let r = 0; r * 9 < H; r++) for (let x = -338 + (r % 2) * -13; x < 960; x += 26) {
+    for (let r = 0; r * 10 < BH; r++) for (let x = -338 + (r % 2) * -13; x < 960; x += 26) {
       const n = PE.hash(x, r, 5), c = lum(n < 0.08 ? [150, 146, 142] : PE.mix([172, 78, 50], [128, 52, 36], n), 0.85 + PE.hash(x, r, 6) * 0.3);
-      g.fillStyle = '#b8a490'; g.fillRect(x, r * 9, 26, 9); g.fillStyle = lin(g, 0, r * 9, 0, r * 9 + 8, [[0, lum(c, 1.25)], [0.3, c], [1, lum(c, 0.7)]]); g.fillRect(x, r * 9, 25, 7.8);
+      g.fillStyle = '#b8a490'; g.fillRect(x, r * 10, 26, 10); g.fillStyle = lin(g, 0, r * 10, 0, r * 10 + 9, [[0, lum(c, 1.25)], [0.3, c], [1, lum(c, 0.7)]]); g.fillRect(x, r * 10, 25, 8.8);
     }
-    // hall : murs, plafond, sol, tapis
-    const x0 = 206, x1 = 434, y0 = 50, y1 = 206;
-    ceiling(g, 250, 390, x0, x1, y0, 73);   // point de fuite du hall : (320, 110)
-    path(g, [[x0, y0], [250, 73], [250, 169], [x0, y1]], lin(g, x0, 0, 250, 0, [[0, lum(WALL, 0.95)], [1, lum(WALL, 0.8)]])); path(g, [[x1, y0], [390, 73], [390, 169], [x1, y1]], lin(g, 390, 0, x1, 0, [[0, lum(WALL, 0.9)], [1, lum(WALL, 0.7)]]));
-    g.fillStyle = PE.rad(g, 320, 110, 5, 90, [[0, lum(WALL, 1.16)], [1, lum(WALL, 0.92)]]); g.fillRect(250, 73, 140, 96);
-    path(g, [[250, 169], [390, 169], [x1, y1], [x0, y1]], lin(g, 0, 169, 0, y1, [[0, [186, 172, 154]], [1, [232, 222, 204]]]));
-    path(g, [[276, 169], [364, 169], [392, y1], [248, y1]], lin(g, 0, 169, 0, y1, [[0, [150, 24, 16]], [1, [216, 48, 26]]])); line(g, 278, 169, 252, y1, css(PE.BRASS), 1.5); line(g, 362, 169, 388, y1, css(PE.BRASS), 1.5);
-    // ascenseur : cadre d'acier, tableau d'un cargo, cinq étages
-    g.save(); g.translate(0, 7);
-    g.fillStyle = lin(g, 282, 0, 358, 0, [[0, [236, 236, 230]], [0.5, [176, 176, 172]], [1, [112, 112, 112]]]); g.fillRect(280, 92, 80, 70); g.fillStyle = lin(g, 0, 96, 0, 162, [[0, lum(WALL, 1.05)], [1, lum(WALL, 0.7)]]); g.fillRect(285, 97, 70, 65); line(g, 320, 97, 320, 162, 'rgba(60,40,20,.3)', 1);
-    wood(g, 292, 104, 56, 28, MAHO); g.fillStyle = lin(g, 0, 107, 0, 129, [[0, [120, 186, 226]], [0.6, [186, 220, 232]], [0.62, [40, 110, 140]], [1, [20, 74, 104]]]); g.fillRect(295, 107, 50, 22);
-    const sp = PE.Ship.side('cargo', '#2e86de', 100, 0); g.drawImage(sp.c, 0, 0, sp.w, sp.h, 299, 107, 42, 42 * sp.h / sp.w);
-    line(g, 292, 142, 348, 142, css(PE.BRASS), 2); for (let k = 0; k < 5; k++) { g.fillStyle = '#201a16'; g.fillRect(301 + k * 8, 84, 6, 5); if (k === 1) { g.fillStyle = '#ffb040'; g.fillRect(302 + k * 8, 85, 4, 3); } }
-    g.fillStyle = '#e8e4d8'; g.fillRect(264, 118, 6, 12); PE.ball(g, 267, 121, 1.6, [220, 60, 40]); PE.ball(g, 267, 126, 1.6, [90, 190, 90]);
-    g.restore();
+    // hall : tout fuit vers (320, 150), le mur du fond est à 0,62
+    const x0 = 206, x1 = 434, y0 = 74, y1 = 304, K = 0.62, bx0 = 249.3, bx1 = 390.7, by0 = 150 - 76 * K, by1 = 150 + 154 * K;
+    ceiling(g, bx0, bx1, x0, x1, y0, by0);
+    path(g, [[x0, y0], [bx0, by0], [bx0, by1], [x0, y1]], lin(g, x0, 0, bx0, 0, [[0, lum(WALL, 0.95)], [1, lum(WALL, 0.78)]])); path(g, [[x1, y0], [bx1, by0], [bx1, by1], [x1, y1]], lin(g, bx1, 0, x1, 0, [[0, lum(WALL, 0.88)], [1, lum(WALL, 0.68)]]));
+    g.fillStyle = PE.rad(g, 320, 150, 5, 110, [[0, lum(WALL, 1.16)], [1, lum(WALL, 0.9)]]); g.fillRect(bx0, by0, bx1 - bx0, by1 - by0);
+    path(g, [[bx0, by1], [bx1, by1], [x1, y1], [x0, y1]], lin(g, 0, by1, 0, y1, [[0, [176, 162, 144]], [1, [236, 226, 208]]]));
+    path(g, [[bx0, by1 - 4], [bx0, by1], [x0, y1], [x0, y1 - 6.5]], css(lum(MAHO, 0.8))); path(g, [[bx1, by1 - 4], [bx1, by1], [x1, y1], [x1, y1 - 6.5]], css(lum(MAHO, 0.65))); g.fillStyle = css(lum(MAHO, 0.75)); g.fillRect(bx0, by1 - 4, bx1 - bx0, 4);   // plinthes
+    path(g, [[286, by1], [354, by1], [374.8, y1], [265.2, y1]], lin(g, 0, by1, 0, y1, [[0, [150, 24, 16]], [1, [218, 50, 28]]]));
+    line(g, 289, by1, 270, y1, css(PE.BRASS), 1.5); line(g, 351, by1, 370, y1, css(PE.BRASS), 1.5);
+    // ascenseur : cadre d'acier, cabine ouverte, tableau d'un cargo et main courante
+    g.fillStyle = lin(g, 280, 0, 360, 0, [[0, [240, 240, 234]], [0.5, [176, 176, 172]], [1, [116, 116, 116]]]); g.fillRect(280, 138, 80, by1 - 138);
+    g.fillStyle = '#2c221a'; g.fillRect(286, 144, 68, by1 - 144);
+    path(g, [[286, 144], [354, 144], [345, 150], [295, 150]], '#f4f0e0'); path(g, [[286, 144], [295, 150], [295, 236], [286, by1]], css(lum(WALL, 0.72))); path(g, [[354, 144], [345, 150], [345, 236], [354, by1]], css(lum(WALL, 0.58)));
+    path(g, [[295, 236], [345, 236], [354, by1], [286, by1]], css([128, 26, 20])); g.fillStyle = lin(g, 0, 150, 0, 236, [[0, lum(WALL, 1.2)], [1, lum(WALL, 0.86)]]); g.fillRect(295, 150, 50, 86);
+    g.fillStyle = 'rgba(40,16,4,.35)'; g.fillRect(300, 167, 42, 28); wood(g, 299, 165, 42, 28, MAHO); g.fillStyle = lin(g, 0, 167, 0, 191, [[0, [120, 186, 226]], [0.6, [186, 220, 232]], [0.62, [40, 110, 140]], [1, [20, 74, 104]]]); g.fillRect(301.5, 167.5, 37, 23);
+    const sp = PE.Ship.side('cargo', '#2e86de', 100, 0); g.drawImage(sp.c, 0, 0, sp.w, sp.h, 303, 170, 34, 34 * sp.h / sp.w);
+    line(g, 296, 211.5, 344, 211.5, 'rgba(50,24,8,.45)', 2); line(g, 296, 209.5, 344, 209.5, css(PE.BRASS), 2); [303, 320, 337].forEach(function (x) { PE.ball(g, x, 210, 1.8, PE.BRASS); });
+    for (let k = 0; k < 5; k++) { g.fillStyle = '#201a16'; g.fillRect(297 + k * 10, 122, 7, 7); if (k === 1) { g.fillStyle = '#ffb040'; g.fillRect(298.2 + k * 10, 123.2, 4.6, 4.6); } }
+    g.fillStyle = 'rgba(40,16,4,.3)'; g.fillRect(265, 187, 8, 17); g.fillStyle = '#e8e4d8'; g.fillRect(264, 186, 8, 17); PE.ball(g, 268, 190.5, 2, [220, 60, 40]); PE.ball(g, 268, 198, 2, [90, 190, 90]);
     // encadrement et portes ouvertes
-    g.fillStyle = css(STONE(1.1)); g.fillRect(196, 42, 248, 8); [196, 434].forEach(function (x) { g.fillStyle = lin(g, x, 0, x + 10, 0, [[0, STONE(1.15)], [1, STONE(0.7)]]); g.fillRect(x, 50, 10, 156); });
-    [72, 446].forEach(function (x, s) {
-      g.fillStyle = 'rgba(20,8,4,.5)'; g.fillRect(x + 6, 54, 122, 154); wood(g, x, 48, 122, 158, [112, 60, 38]); g.fillStyle = 'rgba(255,214,170,.35)'; g.fillRect(x, 48, 122, 1.5);
-      for (let j = 0; j < 4; j++) for (let i = 0; i < 2; i++) { const a = x + 12 + i * 53, b = 57 + j * 37; g.fillStyle = 'rgba(20,6,0,.75)'; g.fillRect(a, b, 45, 29); g.fillStyle = 'rgba(255,206,160,.45)'; g.fillRect(a + 2, b + 27, 43, 2); g.fillRect(a + 43, b + 2, 2, 27); wood(g, a + 4, b + 4, 37, 21, [132, 72, 46]); }
-      PE.ball(g, s ? x + 114 : x + 8, 134, 4.5, PE.BRASS);
+    g.fillStyle = css(STONE(1.1)); g.fillRect(192, 63, 256, 11); g.fillStyle = 'rgba(60,30,10,.4)'; g.fillRect(206, 74, 228, 2); [196, 434].forEach(function (x) { g.fillStyle = lin(g, x, 0, x + 10, 0, [[0, STONE(1.15)], [1, STONE(0.7)]]); g.fillRect(x, 74, 10, 230); });
+    [70, 448].forEach(function (x, s) {
+      g.fillStyle = 'rgba(20,8,4,.5)'; g.fillRect(x + 6, 76, 122, 232); wood(g, x, 70, 122, 236, [112, 60, 38]); g.fillStyle = 'rgba(255,214,170,.35)'; g.fillRect(x, 70, 122, 1.5);
+      for (let j = 0; j < 4; j++) for (let i = 0; i < 2; i++) { const a = x + 12 + i * 53, c = 82 + j * 55; g.fillStyle = 'rgba(20,6,0,.75)'; g.fillRect(a, c, 45, 45); g.fillStyle = 'rgba(255,206,160,.45)'; g.fillRect(a + 2, c + 43, 43, 2); g.fillRect(a + 43, c + 2, 2, 43); wood(g, a + 4, c + 4, 37, 37, [132, 72, 46]); g.fillStyle = 'rgba(255,214,170,.3)'; g.fillRect(a + 4, c + 4, 37, 1); }
+      const h = s ? x + 116 : x + 6; line(g, h, 194, h, 222, css(lum(PE.BRASS, 0.7)), 4); line(g, h - 0.7, 194, h - 0.7, 222, css(lum(PE.BRASS, 1.3)), 1.4); [193, 223].forEach(function (y) { PE.ball(g, h, y, 3.2, PE.BRASS); });
+      [92, 186, 280].forEach(function (y) { g.fillStyle = css(lum(PE.BRASS, 0.85)); g.fillRect(s ? x - 2 : x + 120, y, 4, 14); });   // gonds
     });
     // enseigne de pierre
-    g.fillStyle = 'rgba(20,8,4,.5)'; g.fillRect(188, 6, 272, 34); g.fillStyle = lin(g, 0, 2, 0, 36, [[0, STONE(1.2)], [1, STONE(0.8)]]); g.fillRect(184, 2, 272, 34); g.strokeStyle = css(STONE(0.6)); g.lineWidth = 1.5; g.strokeRect(188, 6, 264, 26);
-    PE.text(g, M('COURTIER MARITIME'), 320, 25, '#4a3626', '700 19px Georgia,serif', 'center', 'rgba(255,246,224,.8)');
-    [[196, 10], [444, 10], [196, 28], [444, 28]].forEach(function (p) { PE.ball(g, p[0], p[1], 2, PE.BRASS); });
+    g.fillStyle = 'rgba(20,8,4,.5)'; g.fillRect(172, 11, 308, 50); g.fillStyle = lin(g, 0, 6, 0, 56, [[0, STONE(1.2)], [1, STONE(0.8)]]); g.fillRect(166, 6, 308, 50); g.strokeStyle = css(STONE(0.6)); g.lineWidth = 1.5; g.strokeRect(171, 11, 298, 40);
+    PE.text(g, M('COURTIER MARITIME'), 320, 39, '#4a3626', '700 23px Georgia,serif', 'center', 'rgba(255,246,224,.8)');
+    [[178, 18], [462, 18], [178, 44], [462, 44]].forEach(function (p) { PE.ball(g, p[0], p[1], 2.4, PE.BRASS); });
     // lanternes de part et d'autre de l'entrée
-    [28, 612, -150, 790].forEach(function (x) {
-      g.fillStyle = PE.rad(g, x, 92, 2, 60, [[0, [255, 214, 130], 0.55], [1, [255, 190, 100], 0]]); g.fillRect(x - 60, 32, 120, 120);
-      g.fillStyle = '#17130f'; g.fillRect(x - 2, 66, 4, 10); path(g, [[x - 11, 80], [x, 72], [x + 11, 80]], '#17130f'); g.fillRect(x - 9, 80, 18, 28);
-      g.fillStyle = lin(g, 0, 82, 0, 106, [[0, [255, 240, 190]], [1, [240, 170, 80]]]); g.fillRect(x - 7, 82, 6, 24); g.fillRect(x + 1, 82, 6, 24); path(g, [[x - 9, 108], [x + 9, 108], [x, 116]], '#17130f');
+    [34, 606, -150, 790].forEach(function (x) {
+      g.fillStyle = PE.rad(g, x, 152, 2, 84, [[0, [255, 214, 130], 0.55], [1, [255, 190, 100], 0]]); g.fillRect(x - 84, 68, 168, 168);
+      g.fillStyle = '#17130f'; g.fillRect(x - 2.5, 112, 5, 14); path(g, [[x - 15, 132], [x, 121], [x + 15, 132]], '#17130f'); g.fillRect(x - 12, 132, 24, 42);
+      g.fillStyle = lin(g, 0, 135, 0, 171, [[0, [255, 240, 190]], [1, [240, 170, 80]]]); g.fillRect(x - 9.5, 135, 8.5, 36); g.fillRect(x + 1, 135, 8.5, 36); path(g, [[x - 12, 174], [x + 12, 174], [x, 186]], '#17130f');
     });
     // marches
-    [206, 222].forEach(function (y, k) { g.fillStyle = lin(g, 0, y, 0, y + 18, [[0, [222, 150, 116]], [0.35, [196, 112, 80]], [0.4, [130, 56, 38]], [1, [96, 40, 28]]]); g.fillRect(-320, y, W, 18); for (let x = -320 + k * 7; x < 960; x += 14) { g.fillStyle = 'rgba(50,16,8,.4)'; g.fillRect(x, y, 1, 18); } });
+    [304, 326, 348].forEach(function (y, k) { g.fillStyle = lin(g, 0, y, 0, y + 22, [[0, [222, 150, 116]], [0.35, [196, 112, 80]], [0.4, [130, 56, 38]], [1, [96, 40, 28]]]); g.fillRect(-320, y, W, 22); for (let x = -320 + k * 7; x < 960; x += 14) { g.fillStyle = 'rgba(50,16,8,.4)'; g.fillRect(x, y, 1, 22); } });
   }
   function STONE(k) { return lum([212, 186, 156], k); }
 
   function draw(canvas, kind) {
-    if (!cache[kind]) { const L = PE.layer(W, H); L.g.translate(OX, 0); (kind === 'broker' ? broker : office)(L.g); PE.grain(L, 6, 3); PE.ham(L.g, W, H); cache[kind] = L.c; }
+    const bk = kind === 'broker', h = bk ? BH : H, z = bk ? 2 : 1;   // l'entrée est peinte au double, pour rester nette sur un téléphone
+    if (!cache[kind]) { const L = PE.layer(W * z, h * z); L.g.scale(z, z); L.g.translate(OX, 0); (bk ? broker : office)(L.g); L.g.setTransform(1, 0, 0, 1, 0, 0); PE.grain(L, 6, 3); PE.ham(L.g, W * z, h * z); cache[kind] = L.c; }
+    canvas.width = W * z; canvas.height = h * z;
     canvas.getContext('2d').drawImage(cache[kind], 0, 0);
   }
   PE.Rooms = { draw: draw, W: W, H: H };
