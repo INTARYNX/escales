@@ -765,13 +765,13 @@
       const a = -TELE + i * step, b = a + step, t = teleAt(84, a + step / 2).split(' ');
       cells += '<g data-cell="' + (min + i) + '"' + (min + i === seaKn.kn ? ' class="on"' : '') + '><path d="M' + teleAt(108, a) + teleArc(108, b, 1) + ' L' + teleAt(55, b) + teleArc(55, a, 0) + ' Z"/><text x="' + t[0] + '" y="' + t[1] + '" dy=".35em">' + (min + i) + '</text></g>';
     }
-    return '<div class="speed"><svg id="kn"' + (n > 9 ? ' class="many"' : '') + ' viewBox="0 0 340 372" role="slider" tabindex="0" aria-label="' + M('Vitesse en nœuds') + '" aria-valuemin="' + min + '" aria-valuemax="' + max + '" aria-valuenow="' + seaKn.kn + '" data-key="' + esc(key) + '">' +
+    return '<div class="speed"><svg id="kn"' + (n > 9 ? ' class="many"' : '') + ' viewBox="-14 0 368 328" role="slider" tabindex="0" aria-label="' + M('Vitesse en nœuds') + '" aria-valuemin="' + min + '" aria-valuemax="' + max + '" aria-valuenow="' + seaKn.kn + '" data-key="' + esc(key) + '">' +
       '<defs><radialGradient id="t-lamp" gradientUnits="userSpaceOnUse" cx="170" cy="186" r="112"><stop offset=".45" stop-color="#a8480c"/><stop offset=".75" stop-color="#ffc04a"/><stop offset="1" stop-color="#c8640f"/></radialGradient>' +
       '<linearGradient id="t-glass" x1=".2" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".26"/><stop offset=".6" stop-color="#fff" stop-opacity=".03"/></linearGradient></defs>' +
       img('telegraph') + cells + word('t-slow', -113, -165, M('LENTE')) + word('t-full', 165, 113, M('TOUTE')) +
       '<g id="t-num">' + teleNum(seaKn.kn) + '</g><text class="unit" x="170" y="288">' + M('nœuds').toUpperCase() + '</text>' +
       (now === null ? '' : '<g class="cast"><path class="turn reply" style="' + teleTurn(min, max, now) + '" d="M168 186 L168 143 L163 143 L170 130 L177 143 L172 143 L172 186 Z"/></g>') +
-      '<g class="cast"><g class="turn lever" style="' + teleTurn(min, max, seaKn.kn) + '">' + img('telegraph-lever') + '</g></g>' + img('telegraph-hub') +
+      '<g class="cast"><g class="turn lever" style="' + teleTurn(min, max, seaKn.kn) + '">' + img('telegraph-lever') + '<rect class="grab" x="140" y="-4" width="60" height="134"/></g></g>' + img('telegraph-hub') +
       '<path class="glass" d="M66 166 A106 106 0 0 1 262 134 C210 128 120 138 66 166 Z"/></svg><div id="kn-out">' + speedCalc(m, seaKn.kn) + '</div></div>';
   }
   // chaque cran sonne : la cloche du transmetteur
@@ -801,39 +801,45 @@
     $('kn-out').innerHTML = speedCalc(me(), kn); drawGauges($('kn-out'));
     bell();
   }
-  // la case visée par le doigt : son angle autour de l'axe ; faux si le doigt est sur le moyeu ou la plaque du bas
-  function aimKn(e, start) {
-    const el = $('kn'); if (!el) return false;
-    const r = el.getBoundingClientRect(), x = (e.clientX - r.left) * 340 / r.width - 170, y = 186 - (e.clientY - r.top) * 372 / r.height;
+  // la case visée par le doigt : son angle autour de l'axe
+  function aimKn(e) {
+    const el = $('kn'); if (!el) return;
+    const r = el.getBoundingClientRect(), x = (e.clientX - r.left) * 368 / r.width - 184, y = 186 - (e.clientY - r.top) * 328 / r.height;
     const a = Math.atan2(x, y) * 180 / Math.PI;
-    if (start && (Math.hypot(x, y) < 35 || Math.abs(a) > TELE + 15)) return false;
     const min = Number(el.getAttribute('aria-valuemin')), max = Number(el.getAttribute('aria-valuemax'));
     setKn(min + Math.floor((a + TELE) / (2 * TELE / (max - min + 1))));
-    return true;
+  }
+  // en route, lâcher le levier suffit : l'ordre part à la machine (au port, c'est « Mettre le cap » qui engage)
+  function giveKn() {
+    const m = me(), tr = m && m.trip, kn = seaKn.kn; if (!tr || kn === tr.plan.knots) return;
+    const n = GAMELIB.respeed(tr, localNow(), snap.dayMs, kn); if (!n || (n.fuel > 0 && n.fuel > m.ship.fuel)) return;
+    document.querySelector('.speed .give').innerHTML = '<span>' + M('Ordre transmis à la machine') + '</span>';
+    act('speed', { knots: kn }, function (out) { if (!out.ok) setKn(tr.plan.knots); });
   }
   function pct(n) { return I18N.dec(Math.round(n * 10) / 10); }
   function speedCalc(m, kn) {
     const row = function (k, v) { return '<tr><td>' + k + '</td><td>' + v + '</td></tr>'; };
-    let h = '<table>';
+    // l'ordre se donne juste sous le cadran ; sa place reste prise même sans bouton, pour que rien ne saute sous le doigt
+    const order = function (x) { return '<div class="give">' + x + '</div><table>'; };
     if (m.trip) {
       const tr = m.trip, now = localNow(), n = GAMELIB.respeed(tr, now, snap.dayMs, kn);
       if (!n) return '';
       const same = kn === tr.plan.knots, lack = n.fuel > 0 && n.fuel > m.ship.fuel;
       const cc = m.contract && m.contract.due ? m.contract : null;
-      return h + row(M('Arrivée'), seaTime((n.t1 - now) / snap.dayMs)) + (cc ? row(M('Délai'), '<span class="' + (n.t1 > cc.due ? 'out' : 'in') + '">' + lateText(cc, n.t1) + '</span>') : '') +
+      return order(lack ? why(M('SOUTE INSUFFISANTE')) : '<span>' + (same ? M('Allure actuelle : ') : M('Lâche le levier pour passer à ')) + kn + ' ' + M('nœuds') + '</span>') +
+        row(M('Arrivée'), seaTime((n.t1 - now) / snap.dayMs)) + (cc ? row(M('Délai'), '<span class="' + (n.t1 > cc.due ? 'out' : 'in') + '">' + lateText(cc, n.t1) + '</span>') : '') +
         row(M('Carburant'), same || !n.fuel ? M('inchangé') : n.fuel > 0 ? fmtInt(n.fuel) + (n.fuel > 1 ? M(' unités') : M(' unité')) + M(' de plus') : fmtInt(-n.fuel) + (n.fuel < -1 ? M(' unités rendues') : M(' unité rendue')) + M(' à la soute')) +
         row(M('Réserve à l\'arrivée'), '<span class="' + (m.ship.fuel - n.fuel < 0 ? 'out' : 'in') + '">' + (m.ship.fuel - n.fuel < 0 ? M('il manquera ') + fmtInt(Math.ceil(n.fuel - m.ship.fuel)) : fmtInt(Math.floor(m.ship.fuel - n.fuel))) + (M(' unités') + '</span>')) +
         row(M('Coque, sur le reste de la route'), M('environ −') + pct(GAMELIB.hullExpected((n.t1 - now) / snap.dayMs, n.x)) + ' %') +
-        row(M('Aujourd\'hui, force ') + GAMELIB.weatherFor(snap.seed, snap.day, tr.from, tr.to), '−' + pct(GAMELIB.hullPerDay(GAMELIB.weatherFor(snap.seed, snap.day, tr.from, tr.to), n.x)) + M(' % par jour')) + '</table>' +
-        (same ? '' : lack ? why(M('SOUTE INSUFFISANTE')) : '<button class="go" data-act="speed" data-kn="' + kn + '">' + M('PASSER À ') + kn + M(' NŒUDS') + '</button>');
+        row(M('Aujourd\'hui, force ') + GAMELIB.weatherFor(snap.seed, snap.day, tr.from, tr.to), '−' + pct(GAMELIB.hullPerDay(GAMELIB.weatherFor(snap.seed, snap.day, tr.from, tr.to), n.x)) + M(' % par jour')) + '</table>';
     }
     const to = pendingSail.to, c = m.contract && m.contract.to === to ? m.contract : null, e = estOf(m, to, c ? c.total : 0, c && c.danger, kn, limitOf(c), c), lack = e.need > m.ship.fuel;
-    return h + row(M('Traversée'), seaTime(e.days)) + (c && c.due ? row(M('Délai'), '<span class="' + (e.late > 0 ? 'out' : 'in') + '">' + lateText({ due: dueAt(c) }, localNow() + e.days * snap.dayMs) + '</span>') : '') +
+    return order(lack ? why(M('SOUTE INSUFFISANTE')) : '<button class="go" data-act="setsail" data-kn="' + kn + '">' + M('METTRE LE CAP') + '</button>') +
+      row(M('Traversée'), seaTime(e.days)) + (c && c.due ? row(M('Délai'), '<span class="' + (e.late > 0 ? 'out' : 'in') + '">' + lateText({ due: dueAt(c) }, localNow() + e.days * snap.dayMs) + '</span>') : '') +
       row(M('Carburant'), e.need + (e.need > 1 ? M(' unités') : M(' unité')) + M(' sur ') + Math.floor(m.ship.fuel) + M(' en soute')) +
       row(M('Réserve à l\'arrivée'), '<span class="' + (m.ship.fuel - e.need < e.need * 0.08 ? 'out' : 'in') + '">' + (lack ? M('aucune') : fmtInt(Math.floor(m.ship.fuel - e.need)) + M(' unités')) + '</span>') +
       row(M('Coque'), M('environ −') + pct(e.wearPct) + ' %') +
-      row(c ? M('Gain net estimé') : M('Coût du voyage'), money(e.net)) + '</table>' + gaugeHtml(m.ship, e.need, to) +
-      (lack ? why(M('SOUTE INSUFFISANTE')) : '<button class="go" data-act="setsail" data-kn="' + kn + '">' + M('METTRE LE CAP') + '</button>');
+      row(c ? M('Gain net estimé') : M('Coût du voyage'), money(e.net)) + '</table>' + gaugeHtml(m.ship, e.need, to);
   }
   // « On the Open Sea » : destination, fret à bord, distance, et la vitesse à choisir
   function paperOpenSea(m) {
@@ -843,8 +849,8 @@
       '<div class="note' + (pl.bft >= 8 ? ' warn' : '') + '">' + M('Vent force ') + pl.bft + ' (' + GAMELIB.bftName(pl.bft) + ').' + (pl.bft >= 8 ? M(' Ralentir épargne la coque, forcer l\'abîme.') : '') + '</div>' +
       (m.ship.cond < ALEAS.SEAWORTHY ? ('<div class="note warn">' + M('Navire inapte à la mer, à ')) + m.ship.cond + M(' % d\'état. Risque que la coque s\'ouvre sur cette route : environ ') + Math.max(1, Math.round(100 * GAMELIB.breachRisk(m.ship.cond, pl.bft, 1, pl.nm / pl.knots * pl.x / 24))) + (M(' %. S\'il coule, l\'assurance ne paie que la moitié.') + '</div>') : '') +
       riskHtml(m, to, true) +
-      ('<div class="note">' + M('Le gros temps brûle plus de carburant que prévu. Sans réserve, c\'est la panne sèche, et le ravitailleur en mer facture ce qu\'il veut.') + '</div>') +
       speedHtml(m.ship.uid + ':' + (m.ship.trips || 0) + ':' + to, pl.min, pl.max, Math.min(pl.max, pl.knots)) +
+      ('<div class="note">' + M('Le gros temps brûle plus de carburant que prévu. Sans réserve, c\'est la panne sèche, et le ravitailleur en mer facture ce qu\'il veut.') + '</div>') +
       ('<div class="line"><div class="lb wide"><button data-act="stay">' + M('RESTER À QUAI') + '</button></div></div>');
   }
   // zones à risque sur la route : niveau du jour, et assurance de guerre au départ
@@ -976,12 +982,14 @@
         ('<button class="go" data-shoal="1">' + M('PRENDRE LA BARRE') + '</button>') + tugBtn(m, 'shoaltug'), 'wide') : '') +
       (tr.enter ? ('<div class="note">' + M('Le navire est en rade devant ')) + esc(dest.name) + (M(' : il faut accoster à la barre pour entrer et débarquer le fret.') + '</div>')
         : ('<div class="note">' + M('Cap actuel : ')) + esc(dest.name) + ' (' + Math.round(u * 100) + M(' %) — arrivée dans ') + fmtDur(etaOf(tr) - localNow()) + (tr.plan && tr.plan.nm ? ' · ' + fmtInt(Math.round(tr.plan.nm * (1 - u))) + M(' milles') : '') + '.' +
-          (m.contract ? M(' Fret à bord pour ') + esc(portName(m.contract.to)) + dueText(m.contract, true) + '.' : M(' À vide.')) + '</div>' + gaugeHtml(m.ship, GAMELIB.burnLeft(tr, localNow()), tr.to));
+          (m.contract ? M(' Fret à bord pour ') + esc(portName(m.contract.to)) + dueText(m.contract, true) + '.' : M(' À vide.')) + '</div>');
+    const tankHtml = tr.enter ? '' : gaugeHtml(m.ship, GAMELIB.burnLeft(tr, localNow()), tr.to);
     if (tr.enter) return h;
     if (m.ship.fuel < -0.5 && !(tr.ev && tr.ev.id === 'sec')) h += ('<div class="note warn">' + M('Carburant trop juste : il manquera ')) + Math.ceil(-m.ship.fuel) + (M(' unités avant le port. Ralentis pour en économiser, sinon c\'est la panne sèche.') + '</div>');
     if (m.ship.contra) h += ('<div class="note">' + M('Dans la cachette : ')) + esc(TRAFIC.KINDS[m.ship.contra.kind].name) + M(' pour ') + esc(portName(m.ship.contra.to)) + '.</div>';
-    if (tr.ev && tr.ev.stop) return h;
+    if (tr.ev && tr.ev.stop) return h + tankHtml;
     if (tr.plan && tr.plan.mile && now < tr.t1) h += forecastHtml(tr) + ('<h3>' + M('Vitesse') + '</h3>') + speedHtml(m.ship.uid + ':' + tr.to + ':' + tr.plan.knots, tr.plan.min, tr.plan.max, tr.plan.knots);
+    h += tankHtml;
     if (now >= tr.t1) h += ('<div class="note">' + M('Arrivée imminente.') + '</div>');
     return h;
   }
@@ -1635,16 +1643,21 @@
     document.addEventListener('input', function (e) {
       if (e.target.id === 'cover') coverOn = e.target.checked;
     });
-    let lever = false;
-    document.addEventListener('pointerdown', function (e) { if (e.target.closest('#kn')) lever = aimKn(e, true); });
-    document.addEventListener('pointermove', function (e) { if (lever) aimKn(e); });
-    ['pointerup', 'pointercancel'].forEach(function (t) { document.addEventListener(t, function () { lever = false; }); });
-    document.addEventListener('keydown', function (e) {
-      if (e.target.id !== 'kn') return;
-      const d = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 }[e.key];
-      if (d) { e.preventDefault(); setKn(seaKn.kn + d); }
+    // le levier : seule la poignée commande, en la tirant. Toucher le cadran ou faire défiler la page ne change rien.
+    let pull = null;
+    document.addEventListener('touchstart', function (e) { if (e.target.closest && e.target.closest('.grab')) e.preventDefault(); }, { passive: false });
+    document.addEventListener('pointerdown', function (e) { if (e.target.closest('.grab')) pull = { x: e.clientX, y: e.clientY, from: seaKn.kn, moved: false }; });
+    document.addEventListener('pointermove', function (e) {
+      if (!pull || (!pull.moved && Math.hypot(e.clientX - pull.x, e.clientY - pull.y) < 8)) return;
+      pull.moved = true; aimKn(e);
     });
+    document.addEventListener('pointerup', function () { const p = pull; pull = null; if (p && p.moved) giveKn(); });
+    document.addEventListener('pointercancel', function () { if (pull) { const p = pull; pull = null; setKn(p.from); } });
+    const arrows = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 };
+    document.addEventListener('keydown', function (e) { if (e.target.id === 'kn' && arrows[e.key]) { e.preventDefault(); setKn(seaKn.kn + arrows[e.key]); } });
+    document.addEventListener('keyup', function (e) { if (e.target.id === 'kn' && arrows[e.key]) giveKn(); });
     document.addEventListener('click', function (e) {
+      if (e.target.closest('#kn') && !e.target.closest('.grab')) { toast(M('Tire la poignée pour changer de vitesse.')); return; }
       const fs = e.target.closest('[data-focus]');
       if (fs) {   // toucher un navire sous la carte le choisit aussi : un seul navire « en cours » partout
         mapFocus = fs.getAttribute('data-focus'); lastC = 0; renderMapInfo(me()); centerMap();

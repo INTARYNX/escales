@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Transmetteur d'ordres de la passerelle (réglage de la vitesse) : python tools/make-telegraph.py
-   Chaque pièce est un relief (hauteur en chaque point) ; la pente donne le reflet du laiton. Trois images : socle et cadran, levier, moyeu.
+   Chaque pièce est un relief (hauteur en chaque point) ; la pente donne le reflet du laiton. Trois images : cadran, levier, moyeu.
    Repère : 340×372 unités, axe du levier en (170, 186). Les chiffres et la case éclairée sont dessinés par le jeu. Demande Pillow et numpy."""
 import os
 import numpy as np
@@ -53,14 +53,9 @@ class Piece:
 swirl = .17 * np.cos(2 * (TH + .7)) + .07 * np.cos(5 * TH + 1)     # métal brossé en rond : reflets en éventail
 g = rng.normal(0, 1, 4000); swirl = swirl + .022 * np.interp(R, np.linspace(0, 260, 4000), g)
 
-# --- socle et cadran
+# --- cadran
 b = Piece()
-half = soft(Y, [120, 140, 146, 149, 156, 159, 164, 174, 176, 186], [36, 27, 26, 33, 33, 26, 30, 50, 60, 60], 4)
-col = np.abs(X) - half; u = np.clip(X / half, -1, 1)
-ridge = soft(Y, [120, 144, 152.5, 161, 175, 181, 186], [0, 0, 6, 0, 9, 12, 9], 4)
-b.put(brass(half * .8 * np.sqrt(np.clip(1 - u * u, .02, 1)) + ridge), inside(np.maximum(col, 110 - Y)) * inside(Y - 184))
 disc = inside(R - 139)
-b.dark(blur(shift(disc, 2, 7), 4) * .75 * (1 - disc))
 prof = np.interp(R, [100, 111, 112, 114.5, 117, 118, 131, 132, 135.5, 139, 140], [0, 0, 1.5, 4.6, 2.4, 1.4, 1.4, 2.4, 5, 1, 0])
 k = np.ones(2 * K + 1) / (2 * K + 1)                                # adoucit le profil
 line = np.convolve(np.interp(np.arange(0, 150, 1 / K), np.sort(R[CY * K, CX * K:]), prof[CY * K, CX * K:]), k, 'same')
