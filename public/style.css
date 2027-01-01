@@ -438,7 +438,10 @@ body[data-ship=conteneur] .porthole::after{background-image:url(/img/window-cont
   .porthole{width:100%;max-width:560px}
   .peg{padding-top:6px}
   .clipboard{padding:4px}
-  .sheet{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:2px}
+  /* des ordres peuvent être masqués : ceux qui restent se partagent toute la largeur, sans case vide */
+  .sheet{display:flex;flex-wrap:wrap;gap:4px;padding:2px}
+  .sheet .order{flex:1 1 22%;min-width:0}
+  .sheet .order[data-panel="sail"]{flex-basis:100%}
   .sheet .ohead{display:none}
   .sheet .order{flex-direction:column;justify-content:center;gap:2px;min-height:52px;padding:4px 1px;font-size:11px;letter-spacing:0}
   .sheet .order[data-panel="sail"]{flex-direction:row;gap:8px;min-height:44px;font-size:16px;background:#d6bf82}
