@@ -131,17 +131,15 @@
     return baseCache;
   }
 
-  // la place libre autour d'un port pour une vignette w × h : celle qui recouvre le moins d'étiquettes et de ports, du côté opposé à son nom d'abord
-  function freeSpot(pt, w, h, taken) {
-    const x = pt.x * K, y = pt.y * K, side = pt.lab[2] === 'l' ? Math.PI : pt.lab[2] === 'r' ? 0 : pt.lab[1] < 0 ? Math.PI / 2 : -Math.PI / 2;
+  // le fanion d'une compagnie, planté sur son port : du côté où il recouvre le moins d'étiquettes et de ports
+  function flagSpot(x, y, w, h, taken) {
     let best = null, low = Infinity;
-    for (let far = 0; far < 3; far++) for (let i = 0; i < 16; i++) {
-      const a = side + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * Math.PI / 8, cx = x + Math.cos(a) * (w / 2 + 14 + far * 16), cy = y + Math.sin(a) * (h / 2 + 14 + far * 16);
-      let bad = far * 40 + i;
-      if (cx - w / 2 < 4 || cx + w / 2 > SW - 4 || cy - h / 2 < 4 || cy + h / 2 > SH - 4) bad += 1e5;
-      taken.forEach(function (r) { bad += Math.max(0, Math.min(cx + w / 2, r[2]) - Math.max(cx - w / 2, r[0])) * Math.max(0, Math.min(cy + h / 2, r[3]) - Math.max(cy - h / 2, r[1])); });
-      if (bad < low) { low = bad; best = [cx, cy]; }
-    }
+    [30, 46, 62].forEach(function (mast, far) { [1, -1].forEach(function (dir) { [-1, 1].forEach(function (up) {
+      const x0 = dir > 0 ? x : x - w, y0 = up < 0 ? y - mast : y + mast - h; let bad = far * 60 + (up > 0 ? 90 : 0) + (dir < 0 ? 5 : 0);
+      if (x0 < 4 || x0 + w > SW - 4 || y0 < 4 || y0 + h > SH - 4) bad += 1e5;
+      taken.forEach(function (r) { bad += Math.max(0, Math.min(x0 + w, r[2]) - Math.max(x0, r[0])) * Math.max(0, Math.min(y0 + h, r[3]) - Math.max(y0, r[1])); });
+      if (bad < low) { low = bad; best = { x: x0, y: y0, dir: dir, tip: y + up * mast }; }
+    }); }); });
     return best;
   }
 
@@ -167,26 +165,23 @@
     });
     // épaves
     snap.players.forEach(function (p) { (p.wrecks || []).forEach(function (w) { const x = wrapX(w.x * K), y = w.y * K; g.strokeStyle = 'rgba(0,8,22,.7)'; g.lineWidth = 6; g.beginPath(); g.moveTo(x - 8, y - 8); g.lineTo(x + 8, y + 8); g.moveTo(x + 8, y - 8); g.lineTo(x - 8, y + 8); g.stroke(); g.strokeStyle = p.color; g.lineWidth = 3; g.stroke(); }); });
-    // à quai : un vrai navire cerclé pour soi, un carré de couleur par navire des autres ; jamais sous une étiquette
+    // à quai, rien n'est dessiné sur l'eau : un fanion planté sur le port pour soi, des pastilles sur son pourtour pour les autres
     const byPort = {};
     snap.players.forEach(function (p) { (p.ships || (p.ship ? [{ port: p.port, trip: p.trip, id: p.ship.id }] : [])).forEach(function (s) { if (!s.trip && s.port) (byPort[s.port] || (byPort[s.port] = [])).push({ p: p, s: s }); }); });
     const taken = (labels || []).concat(WORLD.PORTS.map(function (p) { return [p.x * K - 9, p.y * K - 9, p.x * K + 9, p.y * K + 9]; }));
     for (const pid in byPort) {
       const pt = WORLD.portById(pid); if (!pt) continue;
       const own = byPort[pid].filter(function (q) { return q.p.id === ownId; }), rest = byPort[pid].filter(function (q) { return q.p.id !== ownId; }).slice(0, 4);
+      const x = pt.x * K, y = pt.y * K;
+      rest.forEach(function (q, i) { const a = (i - (rest.length - 1) / 2) * 0.9 + Math.PI / 2, bx = x + Math.cos(a) * 13, by = y + Math.sin(a) * 13; g.fillStyle = 'rgba(0,8,22,.8)'; g.beginPath(); g.arc(bx, by, 6.6, 0, 7); g.fill(); PE.ball(g, bx, by, 5, PE.hex(q.p.color)); });
       if (own.length) {
-        own.sort(function (a, b) { return (b.s.uid === focus) - (a.s.uid === focus); });   // le navire suivi est celui qu'on dessine
-        const at = freeSpot(pt, 54, 74, taken), x = at[0], y = at[1] + 10, q = own[0];   // le cercle, et « TOI » au-dessus
-        if (q.s.uid === focus) { g.strokeStyle = '#ffe08a'; g.lineWidth = 5; g.beginPath(); g.arc(x, y, 31, 0, 7); g.stroke(); }
-        taken.push([x - 27, y - 47, x + 27, y + 27]);
-        g.fillStyle = 'rgba(0,20,48,.45)'; g.strokeStyle = 'rgba(255,255,255,.95)'; g.lineWidth = 2.5; g.beginPath(); g.arc(x, y, 25, 0, 7); g.fill(); g.stroke();
-        PE.Ship.drawTop(g, x, y, 0, { id: q.s.id || (q.p.ship && q.p.ship.id), color: q.p.color, cond: q.s.cond, k: 2.1, v: 0 });
-        PE.text(g, own.length > 1 ? M('TOI ×') + own.length : M('TOI'), x, y - 31, '#ffe08a', '700 18px Georgia,serif', 'center', 'rgba(0,0,0,.85)');
-      }
-      if (rest.length) {
-        const w = rest.length * 18, at = freeSpot(pt, w, 18, taken);
-        rest.forEach(function (q, i) { const x = at[0] - w / 2 + i * 18, y = at[1] - 8; g.fillStyle = 'rgba(0,8,22,.75)'; g.fillRect(x, y, 16, 16); PE.ball(g, x + 8, y + 8, 5.4, PE.hex(q.p.color)); });
-        taken.push([at[0] - w / 2, at[1] - 9, at[0] + w / 2, at[1] + 9]);
+        const label = own.length > 1 ? M('TOI ×') + own.length : M('TOI'), w = own.length > 1 ? 74 : 48, h = 25, f = flagSpot(x, y, w, h, taken), c = PE.hex(own[0].p.color), tail = f.dir > 0 ? f.x + w : f.x, root = f.dir > 0 ? f.x : f.x + w;
+        if (own.some(function (q) { return q.s.uid === focus; })) { g.strokeStyle = '#ffe08a'; g.lineWidth = 4; g.beginPath(); g.arc(x, y, 15, 0, 7); g.stroke(); }
+        PE.line(g, x + 1.5, y, x + 1.5, f.tip, 'rgba(0,8,22,.55)', 4); PE.line(g, x, y, x, f.tip, '#f2e2b4', 3); PE.ball(g, x, f.tip, 3.4, PE.BRASS);
+        const cloth = function (d) { return [[root + d, f.y + d], [tail + d, f.y + d], [tail - f.dir * 8 + d, f.y + h / 2 + d], [tail + d, f.y + h + d], [root + d, f.y + h + d]]; };
+        PE.path(g, cloth(3), 'rgba(0,8,22,.5)'); PE.path(g, cloth(0), PE.lin(g, root, 0, tail, 0, [[0, PE.lum(c, 1.05)], [0.35, PE.lum(c, 0.8)], [0.65, PE.lum(c, 1.1)], [1, PE.lum(c, 0.75)]])); g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 1.5; g.stroke();
+        PE.text(g, label, f.x + w / 2 - f.dir * 3, f.y + 18.5, '#fff', '700 17px Georgia,serif', 'center', 'rgba(0,0,0,.85)');
+        taken.push([f.x, f.y, f.x + w, f.y + h]);
       }
     }
     snap.players.forEach(function (p) {
@@ -205,5 +200,5 @@
     });
   }
 
-  PE.Chart = { freeSpot: freeSpot, build: build, draw: draw, SW: SW, SH: SH, K: K, wrapX: wrapX };
+  PE.Chart = { build: build, draw: draw, SW: SW, SH: SH, K: K, wrapX: wrapX };
 })();

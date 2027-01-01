@@ -1123,7 +1123,7 @@
       }
       if (!daysShown) h += ('<div class="note">' + M('Le marché vient d\'ouvrir : aucun lot les jours précédents. Reviens demain pour voir la tendance.') + '</div>');
     }
-    h += ('<div class="note">' + M('Achète et vends quand tu veux, tant que le navire actif est à quai ; la vente se fait à l\'étage 3.') + '</div>');
+    h += ('<div class="note">' + M('Achète quand tu veux, même en mer. Un navire se vend à quai, à l\'étage 3.') + '</div>');
     return h;
   }
 
@@ -1316,7 +1316,7 @@
     else if (!s.trip) where = s.name + ' · ' + M('À quai à ') + portName(s.port);
     else where = s.name + ' · ' + M('En mer vers ') + portName(s.trip.to) + ' (' + fmtDur(etaOf(s.trip) - localNow()) + ')';
     $('map-info').innerHTML = ('<h3>' + M('Ta position') + '</h3><div>') + esc(where) + '</div>' +
-      '<div class="dim">' + ($('mapwrap').scrollWidth > $('mapwrap').clientWidth ? M('Fais glisser la carte de gauche à droite. Touche un navire de la liste pour t\'y rendre. ') : '') + (M('Les bateaux cerclés de blanc sont les tiens, à quai ou en mer. Les carrés près des ports sont les navires à quai des autres joueurs ; les pointillés, les routes maritimes ; les cercles dorés, les 28 ports. Les zones hachurées sont sous tension : jaune, prudence ; rouge, crise ou conflit.') + '</div>');
+      '<div class="dim">' + ($('mapwrap').scrollWidth > $('mapwrap').clientWidth ? M('Fais glisser la carte de gauche à droite. Touche un navire de la liste pour t\'y rendre. ') : '') + (M('Un bateau dessiné est en mer ; les tiens sont cerclés de blanc. À quai, ton fanion est planté sur le port, et les pastilles de couleur sont les navires des autres joueurs ; les pointillés, les routes maritimes ; les cercles dorés, les 28 ports. Les zones hachurées sont sous tension : jaune, prudence ; rouge, crise ou conflit.') + '</div>');
   }
 
   function renderMapFleet(m) {
