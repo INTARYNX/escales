@@ -316,7 +316,7 @@
     if (s.yard && now < s.yard.until) return M('au chantier encore ') + fmtDur(s.yard.until - now);
     if (s.bunker && now < s.bunker.until) return M('ravitaille encore ') + fmtDur(s.bunker.until - now);
     if (s.unload && now < s.unload.until) return M('décharge encore ') + fmtDur(s.unload.until - now);
-    if (s.load && now < s.load.until) return M('charge encore ') + fmtDur(s.load.until - now);
+    if (s.load && now >= s.load.t0 && now < s.load.until) return M('charge encore ') + fmtDur(s.load.until - now);
     return '';
   }
   function quayBusy(s) { return !s.trip && GAMELIB.quayUntil(s) > localNow(); }
@@ -628,7 +628,7 @@
     if (!s || !quayBusy(s)) return '';
     const job = function (j, label) { return j && localNow() < j.until ? '<div class="news">' + label + (j.t0 > localNow() ? M('commence dans ') + fmtDur(j.t0 - localNow()) + ', ' : '') + M('fini dans ') + fmtDur(j.until - localNow()) + '.</div>' : ''; };
     return job(s.yard, s.yard ? M('Au chantier, état ') + s.yard.cond + ' % : ' : '') + job(s.bunker, s.bunker ? M('Soute, ') + s.bunker.qty + M(' unités : ') : '') + (s.unload && localNow() < s.unload.until ? ('<div class="news">' + M('Les dockers déchargent ')) + s.unload.cargo.qty + M(' t ') + GAMELIB.ofGood(s.unload.cargo.good) + M(' : encore ') + fmtDur(s.unload.until - localNow()) + M(', puis ') + fmtInt(s.unload.total) + (M(' pièces.') + '</div>') : '') +
-      (s.load ? ('<div class="news">' + M('Chargement : cale pleine dans ')) + fmtDur(s.load.until - localNow()) + '.</div>' : '');
+      (s.load ? ('<div class="news">' + (s.load.t0 > localNow() ? M('Chargement : commence dans ') + fmtDur(s.load.t0 - localNow()) + M(', cale pleine dans ') : M('Chargement : cale pleine dans '))) + fmtDur(s.load.until - localNow()) + '.</div>' : '');
   }
   // le fret est signé : avant de partir, la cale, la soute, la coque, puis le départ, chacun avec son bouton
   function departSteps(m) {
@@ -640,7 +640,7 @@
     const row = function (mark, name, text, panel, label) {
       rows += '<div class="step s-' + mark + '"><i>' + { ok: '✓', wait: '…', no: '!' }[mark] + '</i><span><b>' + name + '</b> ' + text + '</span>' + (panel ? '<button class="' + (mark === 'no' || panel === 'sail' ? 'primary' : 'go') + '" data-panel="' + panel + '">' + label + '</button>' : '') + '</div>';
     };
-    if (c) row(on(sh.load) ? 'wait' : 'ok', M('Cale'), on(sh.load) ? M('les dockers chargent, encore ') + left(sh.load) : M('chargée'));
+    if (c) row(on(sh.load) ? 'wait' : 'ok', M('Cale'), on(sh.load) ? (sh.load.t0 > now ? M('le chargement commence dans ') + fmtDur(sh.load.t0 - now) + M(' et dure ') + fmtDur(sh.load.until - sh.load.t0) : M('les dockers chargent, encore ') + left(sh.load)) : M('chargée'));
     // « need » à la vitesse de croisière ; on n'est bloqué que si la soute ne suffit même pas au ralenti
     const need = c ? sailPlanOf(m, c.to).need : 0, have = Math.floor(fuelLater(sh)), short = !!c && have < sailPlanOf(m, c.to, 0).need;
     if (on(sh.bunker)) row('wait', M('Carburant'), M('plein en cours, encore ') + left(sh.bunker));
@@ -1030,7 +1030,7 @@
     let h = ('<h2>' + M('Révision — ')) + esc(sh.name) + '</h2>';
     if (yard) {   // déjà au chantier : d'où il part, où il va, quand, et quoi faire en attendant
       h += '<div class="news">' + M('Le navire est au chantier : sa coque passe de ') + sh.cond + M(' % à ') + yard.cond + ' %. ' + (yard.t0 > localNow() ? M('Les travaux commencent dans ') + fmtDur(yard.t0 - localNow()) + M(' et finissent dans ') : M('Travaux finis dans ')) + fmtDur(yard.until - localNow()) + '.</div>' +
-        quayHtml(Object.assign({}, sh, { yard: null })) + '<div class="note">' + M('Il ne peut pas partir avant.') + (m.contract || sh.time || sh.laidUp ? '' : ' ' + M('En attendant, tu peux déjà choisir son prochain fret.')) + '</div>' +
+        quayHtml(Object.assign({}, sh, { yard: null })) + '<div class="note">' + M('Il ne peut pas partir avant.') + (m.contract || sh.time || sh.laidUp ? '' : ' ' + M('Tu peux déjà réserver son prochain fret : le chargement commencera dès la fin des travaux.')) + '</div>' +
         (m.contract || sh.time || sh.laidUp ? '' : '<div class="line"><div class="lb wide"><button class="go" data-panel="freight">' + M('CHOISIR UN FRET') + '</button></div></div>');
       if (from >= 100) return h;
       h += '<h3>' + M('Aller plus loin') + '</h3>';
