@@ -249,12 +249,20 @@
         s.trip ? Math.floor(10 * GAMELIB.progress(s.trip, localNow())) + s.trip.to : '',
         s.contract ? 'c' : '', s.time ? 't' + s.time.left : '', m.active === i ? 1 : 0].join('|');
     }).join(';');
-    if (el._sig === sig) return; el._sig = sig;
+    if (el._sig === sig) return;
+    if (document.activeElement && document.activeElement.parentNode && el.contains(document.activeElement)) return;
+    el._sig = sig;
+    const opts = [];
     let h = '';
     m.ships.forEach(function (s, i) {
       const where = s.trip ? (s.trip.enter ? M('en rade de ') + portName(s.trip.to) : M('en mer → ') + portName(s.trip.to) + ' (' + Math.round(GAMELIB.progress(s.trip, localNow()) * 100) + ' %)') : (s.laidUp ? M('désarmé§navire') : quayTxt(s) || M('à quai')) + ' · ' + portName(s.port);
-      h += '<button data-act="selectship" data-i="' + i + '"' + (m.active === i ? ' class="on" aria-current="true"' : '') + ' title="' + M('Choisir ce navire') + '"><b><span>' + esc(s.name) + '</span><em>' + M('état ') + s.cond + ' %</em></b><i>' + esc(s.model.toLowerCase()) + ' · ' + esc(where) + '</i>' + tankBar(s) + '</button>';
+      opts.push('<option value="' + i + '"' + (m.active === i ? ' selected' : '') + '>' + esc(s.name) + ' — ' + esc(where) + ' · ' + M('état ') + s.cond + ' %</option>');
+      if (m.active === i) h = '<b><span>' + esc(s.name) + '</span><em>' + M('état ') + s.cond + ' %</em></b><i>' + esc(s.model.toLowerCase()) + ' · ' + esc(where) + '</i>' + tankBar(s);
     });
+    // un seul navire : un titre ; plusieurs : une liste déroulante qui montre celui qu'on commande
+    h = m.ships.length > 1
+      ? '<label class="ship pick">' + h + '<u>' + M('Changer de navire') + ' (' + m.ships.length + ') ▾</u><select aria-label="' + M('Choisir ce navire') + '">' + opts.join('') + '</select></label>'
+      : '<div class="ship">' + h + '</div>';
     el.innerHTML = h;
   }
 
@@ -1648,6 +1656,7 @@
     document.addEventListener('visibilitychange', function () { if (document.hidden) keepView(); });
     // classement final : continuer la partie
     $('bravo-go').addEventListener('click', closePopup);
+    $('fleet').addEventListener('change', function (e) { const i = Number(e.target.value); e.target.blur(); act('selectship', { i: i }); });
     const fc = $('final-continue');
     if (fc) fc.addEventListener('click', function () { act('keepgoing', {}); });
     // pilotage : boutons maintenus + clavier

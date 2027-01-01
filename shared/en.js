@@ -1672,6 +1672,7 @@
     'Bonne paie': 'Good pay',
     'content': 'happy',
     'calme§équipage': 'steady',
+    'Changer de navire': 'Switch ship',
     'Gérer': 'Manage',
     '/j': '/d',
     ' jours.': ' days.',

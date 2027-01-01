@@ -250,37 +250,23 @@ body.ashore .paper{max-height:none;overflow:visible}
 .crewline.low{background:#4a2a22;border-color:#a0564a}
 .moral{height:12px;background:#d8d4c2;border:2px solid #444444;margin:6px 0 4px}.moral i{display:block;height:100%;background:#47694a}.moral.low i{background:#a0452f}
 
-/* ---------- une cabine par type de navire */
-/* cabotier : coque en bois verni, grand hublot de laiton arrondi */
-body[data-ship=caboteur] .bulkhead{background:repeating-linear-gradient(90deg,rgba(0,0,0,.38) 0 2px,rgba(255,220,170,.07) 2px 4px,transparent 4px 46px),linear-gradient(#7a4c2a,#5a351c)}
-body[data-ship=caboteur] .porthole{aspect-ratio:16/10}
-body[data-ship=caboteur] .porthole::after{display:none}
-body[data-ship=caboteur] .lens{left:0;top:0;width:100%;height:100%;border-radius:999px;border:14px solid #b08d4a;box-shadow:0 0 0 3px #5d4920,inset 0 0 0 3px #5d4920,0 8px 14px rgba(0,0,0,.5)}
-body[data-ship=caboteur] .peg{background:repeating-linear-gradient(0deg,rgba(0,0,0,.28) 0 2px,transparent 2px 38px),linear-gradient(90deg,#b07c4c,#99683e)}
-/* cargo : l'acier peint et le hublot à boulons (le décor de base) */
-/* grand cargo : carré des officiers, acajou, rideaux et main courante de laiton */
-body[data-ship=grand] .bulkhead{background:linear-gradient(transparent calc(100% - 16px),#d6bf82 calc(100% - 16px),#8f7d52 calc(100% - 9px),transparent calc(100% - 9px)),repeating-linear-gradient(90deg,transparent 0 90px,rgba(0,0,0,.45) 90px 94px,rgba(255,190,150,.14) 94px 96px),linear-gradient(#5c2418,#38140d)}
-body[data-ship=grand] .porthole::after{display:none}
-body[data-ship=grand] .lens{left:0;top:0;width:100%;height:100%;border-radius:3px;border:12px solid #6e3420;box-shadow:0 0 0 3px #d6bf82,0 10px 16px rgba(0,0,0,.55)}
-body[data-ship=grand] .porthole::before{content:"";position:absolute;z-index:1;inset:12px;pointer-events:none;background:repeating-linear-gradient(90deg,#173a2d 0 4px,#2f6b52 4px 9px,#1f4a3a 9px 14px) left/11% 100% no-repeat,repeating-linear-gradient(90deg,#173a2d 0 4px,#2f6b52 4px 9px,#1f4a3a 9px 14px) right/11% 100% no-repeat}
-body[data-ship=grand] .peg{background:radial-gradient(rgba(255,255,255,.07) 1px,transparent 2px) 0 0/14px 14px,#234236}
-/* porte-conteneurs : passerelle moderne, baies panoramiques et stratifié gris */
-body[data-ship=conteneur] .bulkhead{background:linear-gradient(#c9ced3,#9aa2ab)}
-body[data-ship=conteneur] .porthole{aspect-ratio:800/420}
-body[data-ship=conteneur] .porthole::after{background:linear-gradient(90deg,transparent calc(33.3% - 5px),#2b3138 calc(33.3% - 5px) calc(33.3% + 5px),transparent calc(33.3% + 5px) calc(66.6% - 5px),#2b3138 calc(66.6% - 5px) calc(66.6% + 5px),transparent calc(66.6% + 5px));filter:none;inset:10px}
-body[data-ship=conteneur] .lens{left:0;top:0;width:100%;height:100%;border-radius:10px;border:10px solid #2b3138;box-shadow:0 0 0 2px #e4e9ee,0 8px 14px rgba(0,0,0,.4)}
-body[data-ship=conteneur] .peg{background:repeating-linear-gradient(0deg,rgba(255,255,255,.05) 0 1px,transparent 1px 4px),linear-gradient(#77828e,#626c78)}
-body.ashore[data-ship] .peg{background:#2e292b}
-body.ashore.at-broker[data-ship] .peg{background:#4a3a33}
+/* ---------- une cabine par type de navire (textures de tools/make-ui.py ; le cargo garde le hublot d'acier) */
+body[data-ship=caboteur] .bulkhead{background:url(/img/wall-caboteur.png) 0 0/128px 128px}
+body[data-ship=caboteur] .porthole::after{background-image:url(/img/window-caboteur.png);filter:none}
+body[data-ship=grand] .bulkhead{background:url(/img/wall-grand.png) 0 0/128px 128px}
+body[data-ship=grand] .porthole::after{background-image:url(/img/window-grand.png);filter:none}
+body[data-ship=conteneur] .bulkhead{background:url(/img/wall-conteneur.png) 0 0/128px 128px}
+body[data-ship=conteneur] .porthole::after{background-image:url(/img/window-conteneur.png);filter:none}
 
 /* flotte : bande des navires de la compagnie */
 .fleet{display:flex;gap:4px;flex-wrap:wrap}
-#fleet{flex-wrap:nowrap;overflow-x:auto}#fleet button{flex:1 0 165px;max-width:320px}
-#fleet button b{display:flex;justify-content:space-between;gap:6px}#fleet button em{font-style:normal;font-weight:400}
-#fleet button i{display:block}
-/* un seul navire : rien à choisir, donc un titre et non un bouton */
-#fleet button:only-child{max-width:none;background:none;color:var(--ink);border:0;box-shadow:none;padding:2px 8px;cursor:default}
 .fleet:empty{display:none}
+#fleet .ship{position:relative;display:block;width:100%;padding:4px 8px;color:var(--ink);line-height:1.25}
+#fleet .ship b{display:flex;justify-content:space-between;gap:6px}#fleet .ship em{font-style:normal;font-weight:400}#fleet .ship i{display:block;font-style:normal}
+#fleet .ship .tank{display:block;width:100%;height:8px;margin-top:4px}
+#fleet .pick{background:var(--navy);color:#fff;border:2px solid var(--gold);cursor:pointer}#fleet .pick:focus-within{outline:2px solid #fff}
+#fleet .pick>u{display:block;margin-top:6px;text-align:center;font-weight:700;color:var(--gold)}
+#fleet select{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:pointer}
 .fleet button{flex:1 1 120px;text-align:left;background:#f7f4ec;border:2px solid #444444;box-shadow:inset 1px 1px 0 rgba(255,255,255,.55),inset -1px -1px 0 rgba(0,0,0,.25),1px 2px 3px rgba(0,0,0,.35);padding:4px 6px;font:inherit;font-size:11px;color:#1c1c1c;line-height:1.25;min-height:40px}
 .fleet button.on{background:var(--navy);color:#fff;border-color:#000}
 .fleet button b{display:block;font-size:12px}
@@ -443,15 +429,13 @@ body.ashore.at-broker[data-ship] .peg{background:#4a3a33}
 .langsw{display:block;margin:8px 0 0 auto;padding:6px 12px;min-height:34px;font:inherit;font-weight:700;background:transparent;color:inherit;border:1px solid currentColor;border-radius:2px;cursor:pointer}
 #join .langsw{margin-top:0}
 
-/* ---------- téléphone : hublot bas, ordres sur quatre colonnes, la fiche reste visible */
+/* ---------- téléphone : ordres sur quatre colonnes, la fiche reste visible */
 .lift button{flex:1 1 0;min-width:0}
 @media(max-width:859px){
   #hud .hs{display:none}
-  #fleet button{max-width:none}
   .lift button{font-size:11px;overflow-wrap:anywhere}.lift button b{font-size:16px}
   .bulkhead{padding:6px}
-  body .porthole,body[data-ship] .porthole{width:100%;max-width:560px;aspect-ratio:800/340}
-  .lens canvas{object-fit:cover}
+  .porthole{width:100%;max-width:560px}
   .peg{padding-top:6px}
   .clipboard{padding:4px}
   .sheet{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:2px}
