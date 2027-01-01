@@ -340,7 +340,7 @@
     $('hud').innerHTML = h;
   }
 
-  // sous le hublot, de quoi voir venir (le jeu est lent) : le temps sur cinq jours, puis ce qui attend le navire
+  // le télex de la radio (on est dans les années 80) : de quoi voir venir, le temps sur cinq jours puis ce qui attend le navire
   // au port, le temps sur place (ou sur la route du fret signé) ; en mer, celui de la traversée
   function renderMeteo(m) {
     const el = $('meteo'), tr = m && m.trip, to = tr ? tr.to : m && m.contract && m.contract.to;
@@ -348,14 +348,15 @@
     const at = function (d) { return tr ? GAMELIB.weatherFor(snap.seed, d, tr.from, tr.to) : to ? GAMELIB.weatherFor(snap.seed, d, m.port, to) : GAMELIB.portWeather(snap.seed, d, m.port); };
     const now = localNow(), eta = tr ? etaOf(tr) : 0, arrives = tr && eta > now ? (eta < now + dayLeft() ? 0 : 1 + Math.floor((eta - now - dayLeft()) / snap.dayMs)) : -1;
     const date = function (t) { return new Date(t - clockSkew); };   // à l'heure de l'appareil
-    let worst = 0, days = '';
+    let worst = 0, rows = '';
     for (let i = 0; i < 5; i++) {
       const b = at(snap.day + i); worst = Math.max(worst, b);
-      const name = i === 0 ? M('Auj.') : i === 1 ? M('Demain') : date(now + i * snap.dayMs).toLocaleDateString(I18N.locale(), { weekday: 'short' });
-      days += '<div class="' + (b >= 8 ? 'bad' : b >= 6 ? 'mid' : '') + (i === arrives ? ' port' : '') + '" title="' + GAMELIB.bftName(b) + '"><small>' + name + '</small><i aria-hidden="true">' + (b >= 10 ? '⛈️' : b >= 8 ? '🌧️' : b >= 6 ? '💨' : b >= 3 ? '⛅' : '🌤️') + '</i><b>' + M('force ') + b + '</b>' + (i === arrives ? '<em>⚓ ' + M('arrivée') + '</em>' : '') + '</div>';
+      const d = date(now + i * snap.dayMs);
+      const name = i === 0 ? M('Auj.') : i === 1 ? M('Demain') : d.toLocaleDateString(I18N.locale(), { weekday: 'short' }).replace('.', '') + ' ' + d.getDate();
+      rows += '<li' + (b >= 8 ? ' class="bad"' : '') + '><time>' + name + '</time><span>F' + b + ' ' + GAMELIB.bftName(b) + (i === arrives ? ' &lt;&lt; ' + M('arrivée') : '') + '</span></li>';
     }
-    const html = '<h3>' + (to ? M('Météo vers ') + esc(portName(to)) : M('Météo à ') + esc(portName(m.port))) + (localWx(m).fog ? ' · ' + M('brume épaisse') : '') + '</h3><div class="days">' + days + '</div>' +
-      (worst >= 8 ? '<p>' + M('Gros temps en vue : en mer, ralentir épargne la coque.') + '</p>' : '') + agendaHtml(m);
+    const html = '<h3>' + M('Télex radio · météo marine') + '</h3><p>' + (to ? M('Route : ') + esc(portName(to)) : M('Port : ') + esc(portName(m.port))) + (localWx(m).fog ? ' · ' + M('brume épaisse') : '') + '</p><ul>' + rows + '</ul>' +
+      (worst >= 8 ? '<p class="bad">' + M('Avis de gros temps. En mer, réduire l\'allure.') + '</p>' : '') + agendaHtml(m) + '<p class="end">= NNNN =</p>';
     if (el._html !== html) { el._html = html; el.innerHTML = html; }
   }
   function agendaHtml(m) {

@@ -1,6 +1,6 @@
 /* Escales — service worker : coque hors ligne, données toujours fraîches */
 'use strict';
-const CACHE = 'pe-v78';
+const CACHE = 'pe-v79';
 const SHELL = ['/', '/index.html', '/style.css', '/manifest.webmanifest',
   '/shared/en.js', '/shared/i18n.js', '/shared/land.js', '/shared/world.js', '/shared/pilot.js', '/shared/rescue.js', '/shared/field.js', '/shared/daily.js', '/shared/monde.js', '/shared/aleas.js', '/shared/trafic.js', '/shared/game.js', '/shared/sun.js',
   '/js/gfx.js', '/js/ships.js', '/js/city.js', '/js/harbor.js', '/js/rooms.js', '/js/fortune.js', '/js/gauge.js', '/js/chart.js', '/js/pilot.js', '/js/rescue.js', '/js/wreck.js', '/js/field.js', '/js/app.js',
