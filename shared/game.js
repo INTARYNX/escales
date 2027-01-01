@@ -1013,9 +1013,9 @@
     market(day) { return marketFor(this.seed, day || this.day); }
 
     // Achat : 'neuf:<modèle>' au prix catalogue (état 100 %) ou l'id d'une offre du jour chez le courtier ; ajoute le navire à la flotte
+    // À tout moment, même en mer (manuel : « you may STOP ACTION at any time during the voyage to […] buy ships ») : livré là où est le navire actif, sinon au port d'attache
     buyShip(p, shipRef, now) {
-      const where = this.portOf(p);
-      if (!where) return fail(M('Courtier maritime : il faut être à quai.'));
+      const where = this.portOf(p) || p.home;
       let offer = null;
       if (typeof shipRef === 'string' && shipRef.indexOf('neuf:') === 0) {
         const m = SHIP[shipRef.slice(5)];
@@ -1033,7 +1033,7 @@
       this.ensureDaily(p);
       this.addLog('ship', p, p.name + M(' achète un ') + offer.name + M(' d\'état ') + offer.cond + M(' % pour ') + offer.price + M(' pièces') + (p.ships.length > 1 ? M(' (flotte : ') + p.ships.length + M(' navires)') : '') + '.');
       const ship = p.ships[p.ships.length - 1];
-      return { ok: true, uid: uid, name: nomOf(ship), model: offer.name, id: offer.id, cond: offer.cond };
+      return { ok: true, uid: uid, name: nomOf(ship), model: offer.name, id: offer.id, cond: offer.cond, port: where };
     }
 
     baptize(key) {

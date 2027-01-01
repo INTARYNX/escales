@@ -2300,3 +2300,19 @@ test('Équipage : la paie fait le moral, un équipage à bout se met en grève e
   for (let d = 11; d <= 25; d++) { p.lastOffice = T0 + d * DAY; s.cond = 100; s.rats = 0; g.tick(T0 + d * DAY + 1); }
   assert.equal(s.morale, 95);
 });
+
+test('Un navire s\'achète à tout moment : en mer, il est livré au port d\'attache', () => {
+  const g = fresh(), id = join(g, 'Léa'), p = g.players[id];
+  p.money = 200000;
+  ok(g, id, 'buyship', { ship: 'neuf:caboteur' });
+  const s = ship(p), home = p.home;
+  s.port = home === 'londres' ? 'rotterdam' : 'londres';
+  const r = ok(g, id, 'buyship', { ship: 'neuf:caboteur' });
+  assert.equal(r.port, s.port, 'à quai : livré sur place');
+  ok(g, id, 'sail', { to: home });
+  assert.ok(s.trip, 'le navire actif est en mer');
+  const q = ok(g, id, 'buyship', { ship: 'neuf:cargo' });
+  assert.equal(q.port, home);
+  assert.equal(p.ships[2].port, home);
+  assert.equal(p.active, 0);
+});

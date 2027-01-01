@@ -97,8 +97,8 @@
   function dayLeft() { if (!snap) return 0; const r = (localNow() - snap.epoch) % snap.dayMs; return snap.dayMs - (r < 0 ? r + snap.dayMs : r); }
   function effPanel(m) {
     if (!m) return 'crew';
-    if (panel === 'office' || panel === 'crew' || panel === 'today' || panel === 'settings') return panel;
-    if (!m.ship && panel !== 'ship') return 'ship';
+    if (panel === 'office' || panel === 'ship' || panel === 'crew' || panel === 'today' || panel === 'settings') return panel;
+    if (!m.ship) return 'ship';
     if (panel === 'hands' && m.ship) return 'hands';
     if (m.trip) return 'sea';
     if (panel === 'sea') return 'sail';
@@ -427,7 +427,7 @@
       else active = eff === p;
       b.classList.toggle('on', active);
       let dis = false;
-      if (atSea) dis = p !== 'today' && p !== 'crew' && p !== 'hands' && p !== 'sail' && p !== 'office' && !(p === 'ship' && m.ships.some(function (s) { return !s.trip; }));
+      if (atSea) dis = p !== 'today' && p !== 'crew' && p !== 'hands' && p !== 'sail' && p !== 'office' && p !== 'ship';
       else if (noShip) dis = p !== 'today' && p !== 'ship' && p !== 'crew' && p !== 'office';
       // un ordre sans objet disparaît ; celui qu'on est en train de lire reste
       const sh = m && m.ship;
@@ -1034,28 +1034,28 @@
 
   // Courtier maritime : ascenseur à cinq étages (neufs, occasions, reprise/vente, cotation, veille)
   function paperShip(m) {
-    const sh = m.ship, noShip = !sh, atQuay = !m.trip && !!m.port;
+    const sh = m.ship, noShip = !sh;
     const curModel = sh ? (GAMELIB.SHIPS.filter(function (s) { return s.id === sh.id; })[0] || GAMELIB.SHIPS[0]) : null;
-    const floors = [['1', M('NEUFS')], ['2', M('OCCASIONS')], ['3', M('VENDRE')], ['4', M('COTATION')], ['5', M('VEILLE')]];
+    const floors = [['1', M('NEUFS')], ['2', M('OCCASION')], ['3', M('VENDRE')], ['4', M('COTATION')], ['5', M('VEILLE')]];
     let h = ('<h2>' + M('Courtier maritime') + '</h2><div class="lift">') +
       floors.map(function (f) {
         return '<button data-floor="' + f[0] + '"' + (String(brokerFloor) === f[0] ? ' class="on"' : '') + '><b>' + f[0] + '</b>' + f[1] + '</button>';
       }).join('') + '</div>';
     if (noShip) h += ('<div class="note">' + M('Tu n\'as pas de navire : sans navire, tu n\'apparais pas sur la carte et tu ne peux rien affréter. Choisis-en un à l\'étage 2 (occasions) ou 1 (neufs).') + '</div>');
     else h += ('<div class="note">' + M('Flotte : ') + '<b>') + m.ships.length + M(' navire') + (m.ships.length > 1 ? 's' : '') + ('</b>' + M(' · navire actif : ') + '<b>') + esc(sh.name) + ('</b>' + M(' — état ') + '<b>') + sh.cond + (' %</b>' + M(' · cale ')) + m.cap + M(' t · vitesse ×') + m.speed.toFixed(2) + M(' · soute ') + sh.fuelCap + (M(' u · reprise ') + '<b>') + fmtInt(sh.tradeIn) + (M(' pièces') + '</b>' + M(' · valeur ')) + fmtInt(sh.value) + (M(' pièces.') + '</div>');
-    if (!atQuay) h += ('<div class="note">' + M('Le navire actif est en mer : le courtier n\'achète ni ne vend qu\'à quai. Choisis un navire à quai dans la flotte, ou reviens à l\'arrivée.') + '</div>');
+    if (brokerFloor <= 2) h += '<div class="note">' + M('Ton navire sera livré à quai à ') + '<b>' + esc(portName(m.trip || !m.port ? m.home : m.port)) + '</b>' + (m.trip ? M(', ton port d\'attache.') : '.') + '</div>';
 
     function deal(price) {
       const afford = m.money >= price;
       const label = afford ? M('Acheter — ') + fmtInt(price) + M(' pièces') : M('il manque ') + fmtInt(price - m.money) + M(' pièces');
-      return { can: atQuay && afford, label: label };
+      return { can: afford, label: label };
     }
     function spec(o) { return o.cap + M(' t · ') + Math.round(GAMELIB.KNOTS * o.speed) + M(' nœuds · autonomie ') + Math.round(o.fuelCap / o.conso) + M(' jours · soute ') + o.fuelCap + M(' u · conso ') + o.conso + M('/j'); }
     function row(o, ref, price) {
       const d = deal(price);
       const tags = o.neuf ? ('<span class="tag prod">' + M('neuf · état ')) + o.cond + ' %</span>' : ('<span class="tag dem">' + M('occasion · état ')) + o.cond + ' %</span>';
       return shipLine(o.id, o.cond, m.color, lineHtml(esc(o.name), tags, spec(o) + M(' · neuf ') + fmtInt(o.priceNew), fmtInt(price), 'high',
-        d.can ? '<button class="go" data-act="buyship" data-ship="' + ref + '">' + esc(d.label) + '</button>' : atQuay ? why(esc(d.label)) : '', 'wide'));
+        d.can ? '<button class="go" data-act="buyship" data-ship="' + ref + '">' + esc(d.label) + '</button>' : why(esc(d.label)), 'wide'));
     }
 
     if (brokerFloor === 1) {
@@ -1125,6 +1125,7 @@
       [M('Télégrammes, passagers, assurances, divers'), f.extra], [M('Primes, chantier, dons, amendes'), -f.spend], [M('Grandes affaires'), f.race], [M('Commissions de l\'agent'), -(f.agent || 0)],
     ];
     let h = ('<h2>' + M('Bureau — ')) + esc(m.company) + '</h2>' +
+      '<div class="line"><div class="lb wide"><button class="go" data-panel="ship">' + M('ACHETER OU VENDRE UN NAVIRE') + '</button></div></div>' +
       ('<div class="note">' + M('Siège : ') + '<b>') + esc(portName(m.home)) + ('</b>' + M(' · dernier contrôle des comptes : ')) + (age < 60000 ? M('à l\'instant') : M('il y a ') + fmtDur(age) + M('§après')) + '.' +
       (late ? (' <b>' + M('La caisse n\'est plus surveillée : des vols sont possibles chaque jour.') + '</b>') : '') + '</div>';
     if (age >= 60000) h += lineHtml(M('Vérifier les comptes'), '', M('en ') + esc(D.label) + M(', sans contrôle depuis plus de ') + D.theftDays + M(' jours, la caisse est pillée chaque jour'),
@@ -1602,7 +1603,7 @@
     const m = me();
     $('bravo-cv').hidden = false;
     PE.Ship.portrait($('bravo-cv'), o.id, m ? m.color : '#d2422c', o.cond);
-    showPopup(M('FÉLICITATIONS, CAPITAINE !'), M('Le ') + o.name + ' (' + o.model.toLowerCase() + M(') est à toi.'), M('Bon vent, bonne mer et bonne chance !'), M('MONTER À BORD'), function () {
+    showPopup(M('FÉLICITATIONS, CAPITAINE !'), M('Le ') + o.name + ' (' + o.model.toLowerCase() + M(') est à toi, à quai à ') + portName(o.port) + '.', M('Bon vent, bonne mer et bonne chance !'), M('MONTER À BORD'), function () {
       const mm = me(), k = mm ? mm.ships.findIndex(function (s) { return s.uid === o.uid; }) : -1;
       if (k >= 0 && k !== mm.active) act('selectship', { i: k });
       goPanel('freight'); window.scrollTo(0, 0);
@@ -1670,8 +1671,6 @@
       if (pb) {
         $('bravo').className = '';   // un bouton de la fenêtre « fret signé » mène à la fiche
         panel = pb.getAttribute('data-panel'); paperSig = ''; sellAsk = null;
-        // le courtier se visite depuis un navire à quai : si l'actif est en mer, on passe à un autre
-        if (panel === 'ship' && me() && me().trip) { const k = me().ships.findIndex(function (s) { return !s.trip; }); if (k >= 0) act('selectship', { i: k }); }
         render(); if (document.body.classList.contains('ashore')) window.scrollTo(0, 0); else showOrders(); return; }
       if (e.target.closest('[data-leave]')) { panel = aboard(me()); paperSig = ''; render(); window.scrollTo(0, 0); return; }
       const td = e.target.closest('[data-todo]');
