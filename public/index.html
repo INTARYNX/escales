@@ -18,10 +18,10 @@
 <main>
   <section class="view on" id="view-port">
     <div class="cabin">
+      <div class="shipbar"><div class="fleet" id="fleet"></div><button class="crewline" id="crewline" data-panel="hands" hidden></button></div>
       <div class="scene"><canvas id="room" width="1280" height="240" aria-hidden="true"></canvas><button class="leave" data-leave id="leave">◀ RETOUR À BORD</button></div>
       <div class="peg">
         <div class="paper" id="paper"></div>
-        <div class="fleet" id="fleet"></div>
         <div class="radio" id="radio">
           <div class="rt">Radio : écrire aux autres joueurs</div>
           <div class="row em">
@@ -44,6 +44,7 @@
             <button class="order" data-panel="fuel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V5a2 2 0 0 1 2-2h5a2 2 0 0 1 2 2v16M3 21h13M7.5 6.5h4V10h-4zM14 11h2a1.5 1.5 0 0 1 1.5 1.5V17a1.5 1.5 0 0 0 3 0V9L17 5.5"/></svg><span>RAVITAILLER</span></button>
             <button class="order" data-panel="freight"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8l9-5 9 5v9l-9 5-9-5zM3 8l9 5 9-5M12 13v9M7.5 5.5l9 5"/></svg><span>FRÉTER</span></button>
             <button class="order" data-panel="ship"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 14h18l-2.5 6h-13zM6 14V9h8v5M9 9V5h3v4M17 14V7M2 23c2 0 2-1 4-1s2 1 4 1 2-1 4-1 2 1 4 1 2-1 4-1"/></svg><span>COURTIER</span></button>
+            <button class="order" data-panel="hands"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-4 3-6 6.5-6s6.5 2 6.5 6M16 5a3.5 3.5 0 0 1 0 6.5M18 14.5c2.2.8 3.5 2.6 3.5 5.5"/></svg><span>ÉQUIPAGE</span></button>
             <button class="order" data-panel="office"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18v12H3zM9 8V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3M3 13h18M12 12v2.5"/></svg><span>BUREAU</span></button>
             <button class="order" data-panel="crew"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v6a5 5 0 0 1-10 0zM7 6H3.5c0 3 1.2 5 3.8 5M17 6h3.5c0 3-1.2 5-3.8 5M12 15v4M8 21h8M9.5 21c0-1.5 1-2 2.5-2s2.5.5 2.5 2"/></svg><span>CLASSEMENT</span></button>
             <div class="ohead" id="ohead-route">En route</div>
@@ -104,6 +105,7 @@
 <div id="rescue"><div class="pcard"><div class="phead"><span id="rescue-title">SAUVETAGE EN MER</span><span id="rescue-clock">45 s</span></div><canvas id="rescue-cv" width="640" height="400"></canvas><div id="rescue-msg">Approche le radeau, puis tiens sa vitesse et son cap pour le repêcher.</div><div class="pctrl"><button data-rk="left">◀ BARRE</button><button data-rk="fwd">▲ EN AVANT</button><button data-rk="back">▼ ARRIÈRE</button><button data-rk="right">BARRE ▶</button></div><div class="pbtns"><button id="rescue-quit" class="quit">LAISSER LE RADEAU</button></div></div></div>
 <div id="ice"><div class="pcard"><div class="phead"><span id="ice-title">CHAMP D'ICEBERGS</span><span id="ice-clock">45 s</span></div><canvas id="ice-cv" width="640" height="400"></canvas><div id="ice-msg">Atteins le cadre bleu à gauche, entre les icebergs.</div><div class="pctrl"><button data-ik="left">◀ BARRE</button><button data-ik="fwd">▲ EN AVANT</button><button data-ik="back">▼ ARRIÈRE</button><button data-ik="right">BARRE ▶</button></div><div class="pbtns"><button id="ice-tug" class="tug">REMORQUEURS (300 pièces)</button><button id="ice-quit" class="quit">RENONCER</button></div></div></div>
 <div id="shoal"><div class="pcard"><div class="phead"><span id="shoal-title">HAUTS-FONDS</span><span id="shoal-clock">45 s</span></div><canvas id="shoal-cv" width="640" height="400"></canvas><div id="shoal-msg">Atteins le cadre bleu à gauche, entre les bancs de sable.</div><div class="pctrl"><button data-sk="left">◀ BARRE</button><button data-sk="fwd">▲ EN AVANT</button><button data-sk="back">▼ ARRIÈRE</button><button data-sk="right">BARRE ▶</button></div><div class="pbtns"><button id="shoal-tug" class="tug">REMORQUEURS (300 pièces)</button><button id="shoal-quit" class="quit">RENONCER</button></div></div></div>
+<div id="bravo"><div class="fcard"><h2 id="bravo-title"></h2><canvas id="bravo-cv" width="256" height="104" aria-hidden="true"></canvas><div class="note" id="bravo-msg"></div><div class="note" id="bravo-sub"></div><div class="fbtns"><button id="bravo-go" class="go"></button></div></div></div>
 <div id="toast"></div>
 <script src="/shared/en.js"></script>
 <script src="/shared/i18n.js"></script>

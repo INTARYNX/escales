@@ -68,6 +68,9 @@ main{flex:1 1 auto;display:flex;flex-direction:column;width:100%}
 .k-dawn,.k-goal{color:#5a4715;font-weight:700}
 .k-arrive{color:#28505a}
 .k-chat{font-weight:700}
+.next{display:flex;flex-direction:column;gap:6px;background:#f1ead3;border:2px solid #7a5c12;padding:8px 10px;margin:6px 0 10px}
+.step{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px dashed #b9a670;text-align:left}.step>i{flex:0 0 22px;height:22px;border-radius:50%;font-style:normal;font-weight:800;line-height:22px;text-align:center;color:#fff;background:#47694a}.step.s-wait>i{background:#8f7d52}.step.s-no>i{background:#a0452f}.step>span{flex:1;min-width:0;font-weight:400}.paper .step button,.fcard .step button{flex:0 0 auto}
+.fcard .step{font-size:15px}.fcard .step button{min-height:44px;font:inherit;font-weight:800;font-size:12px;background:#33475c;color:#fff;border:2px solid #000}.fcard .step button.primary{background:#d6bf82;color:#241a04;border-color:#444444}
 .news{background:#f1ead3;border:1px solid #c2b184;padding:4px 6px;margin:5px 0;font-size:11.5px;font-weight:700}
 
 /* presse-papiers */
@@ -168,9 +171,8 @@ nav#tabs button.on{color:var(--gold);font-weight:700}
   .ohead+.order{border-top:2px solid #444444}
   .order.on{background:var(--navy);color:#fff}
   .order:disabled{background:#d8d4c2;color:#5f5a4c}
-  .fleet{order:-2}
   .radio{order:-1}
-  body.tab-today .bulkhead,body.tab-today .clipboard,body.tab-today .fleet{display:none}
+  body.tab-today .bulkhead,body.tab-today .clipboard,body.tab-today .shipbar{display:none}
 }
 
 /* connexion : panneau de bois suspendu */
@@ -236,12 +238,46 @@ body.ashore .scene{display:block;position:relative;border-bottom:4px solid #1a12
 .leave{position:absolute;left:12px;bottom:12px;line-height:1.2;min-height:36px;padding:4px 14px;font-weight:800;font-size:12px;letter-spacing:.04em;background:#d6bf82;color:#241a04;border:2px solid #241a04;box-shadow:2px 3px 6px rgba(0,0,0,.5)}
 body.ashore .peg{flex:1 1 auto;order:2;align-items:center;border:0;box-shadow:none;background:#2e292b}
 body.at-broker .peg{background:#4a3a33}
-body.ashore .paper,body.ashore .fleet{width:min(100%,820px)}
+body.ashore .paper{width:min(100%,820px)}
 body.ashore .paper{max-height:none;overflow:visible}
 @media(max-width:859px){.leave{position:static;display:block;width:100%;border-width:2px 0 0;min-height:42px;box-shadow:none}}
 
+/* barre des navires : en tête de la cabine, le choix vaut pour tout ce qui est dessous */
+.shipbar{grid-column:1/-1;order:0;display:flex;flex-direction:column;gap:4px;padding:6px 8px;background:#1b2029;border-bottom:3px solid var(--brass)}
+.cabin{grid-template-rows:auto 1fr}
+.crewline{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;text-align:left;min-height:34px;padding:4px 8px;background:#2a3140;border:1px solid #4a566b;color:var(--ink);font:inherit}
+.crewline b{color:var(--gold)}.crewline i{font-style:normal;font-size:18px;line-height:1}
+.crewline.low{background:#4a2a22;border-color:#a0564a}
+.moral{height:12px;background:#d8d4c2;border:2px solid #444444;margin:6px 0 4px}.moral i{display:block;height:100%;background:#47694a}.moral.low i{background:#a0452f}
+
+/* ---------- une cabine par type de navire */
+/* cabotier : coque en bois verni, grand hublot de laiton arrondi */
+body[data-ship=caboteur] .bulkhead{background:repeating-linear-gradient(90deg,rgba(0,0,0,.38) 0 2px,rgba(255,220,170,.07) 2px 4px,transparent 4px 46px),linear-gradient(#7a4c2a,#5a351c)}
+body[data-ship=caboteur] .porthole{aspect-ratio:16/10}
+body[data-ship=caboteur] .porthole::after{display:none}
+body[data-ship=caboteur] .lens{left:0;top:0;width:100%;height:100%;border-radius:999px;border:14px solid #b08d4a;box-shadow:0 0 0 3px #5d4920,inset 0 0 0 3px #5d4920,0 8px 14px rgba(0,0,0,.5)}
+body[data-ship=caboteur] .peg{background:repeating-linear-gradient(0deg,rgba(0,0,0,.28) 0 2px,transparent 2px 38px),linear-gradient(90deg,#b07c4c,#99683e)}
+/* cargo : l'acier peint et le hublot à boulons (le décor de base) */
+/* grand cargo : carré des officiers, acajou, rideaux et main courante de laiton */
+body[data-ship=grand] .bulkhead{background:linear-gradient(transparent calc(100% - 16px),#d6bf82 calc(100% - 16px),#8f7d52 calc(100% - 9px),transparent calc(100% - 9px)),repeating-linear-gradient(90deg,transparent 0 90px,rgba(0,0,0,.45) 90px 94px,rgba(255,190,150,.14) 94px 96px),linear-gradient(#5c2418,#38140d)}
+body[data-ship=grand] .porthole::after{display:none}
+body[data-ship=grand] .lens{left:0;top:0;width:100%;height:100%;border-radius:3px;border:12px solid #6e3420;box-shadow:0 0 0 3px #d6bf82,0 10px 16px rgba(0,0,0,.55)}
+body[data-ship=grand] .porthole::before{content:"";position:absolute;z-index:1;inset:12px;pointer-events:none;background:repeating-linear-gradient(90deg,#173a2d 0 4px,#2f6b52 4px 9px,#1f4a3a 9px 14px) left/11% 100% no-repeat,repeating-linear-gradient(90deg,#173a2d 0 4px,#2f6b52 4px 9px,#1f4a3a 9px 14px) right/11% 100% no-repeat}
+body[data-ship=grand] .peg{background:radial-gradient(rgba(255,255,255,.07) 1px,transparent 2px) 0 0/14px 14px,#234236}
+/* porte-conteneurs : passerelle moderne, baies panoramiques et stratifié gris */
+body[data-ship=conteneur] .bulkhead{background:linear-gradient(#c9ced3,#9aa2ab)}
+body[data-ship=conteneur] .porthole{aspect-ratio:800/420}
+body[data-ship=conteneur] .porthole::after{background:linear-gradient(90deg,transparent calc(33.3% - 5px),#2b3138 calc(33.3% - 5px) calc(33.3% + 5px),transparent calc(33.3% + 5px) calc(66.6% - 5px),#2b3138 calc(66.6% - 5px) calc(66.6% + 5px),transparent calc(66.6% + 5px));filter:none;inset:10px}
+body[data-ship=conteneur] .lens{left:0;top:0;width:100%;height:100%;border-radius:10px;border:10px solid #2b3138;box-shadow:0 0 0 2px #e4e9ee,0 8px 14px rgba(0,0,0,.4)}
+body[data-ship=conteneur] .peg{background:repeating-linear-gradient(0deg,rgba(255,255,255,.05) 0 1px,transparent 1px 4px),linear-gradient(#77828e,#626c78)}
+body.ashore[data-ship] .peg{background:#2e292b}
+body.ashore.at-broker[data-ship] .peg{background:#4a3a33}
+
 /* flotte : bande des navires de la compagnie */
 .fleet{display:flex;gap:4px;flex-wrap:wrap}
+#fleet{flex-wrap:nowrap;overflow-x:auto}#fleet button{flex:1 0 165px;max-width:320px}
+#fleet button b{display:flex;justify-content:space-between;gap:6px}#fleet button em{font-style:normal;font-weight:400}
+#fleet button i{display:block}
 .fleet:empty{display:none}
 .fleet button{flex:1 1 120px;text-align:left;background:#f7f4ec;border:2px solid #444444;box-shadow:inset 1px 1px 0 rgba(255,255,255,.55),inset -1px -1px 0 rgba(0,0,0,.25),1px 2px 3px rgba(0,0,0,.35);padding:4px 6px;font:inherit;font-size:11px;color:#1c1c1c;line-height:1.25;min-height:40px}
 .fleet button.on{background:var(--navy);color:#fff;border-color:#000}
@@ -270,6 +306,9 @@ body.ashore .paper{max-height:none;overflow:visible}
 /* classement final */
 #final{display:none;position:fixed;inset:0;z-index:10025;background:rgba(8,10,16,.86);align-items:center;justify-content:center;padding:12px}
 #final.on{display:flex}
+#bravo{display:none;position:fixed;inset:0;z-index:10026;background:rgba(8,10,16,.86);align-items:center;justify-content:center;padding:12px}
+#bravo.on{display:flex}#bravo .fbtns button{letter-spacing:.06em}#bravo canvas{display:block;width:100%;height:auto;border:2px solid #444444;margin:8px 0}
+#bravo .note{font-size:15px}#bravo .fbtns button{min-height:46px;width:100%;font-size:15px}
 .fcard{background:#f6f4ea;color:#1c1c1c;border:3px solid #2a2d31;box-shadow:4px 5px 0 #6c7176;padding:14px;max-width:420px;width:100%;max-height:90vh;overflow:auto}
 .fcard h2{font-size:17px;margin:0 0 4px;letter-spacing:.06em;text-align:center}
 .fcard .note{font-size:11px;color:#2e2e2b;margin-bottom:8px;text-align:center}

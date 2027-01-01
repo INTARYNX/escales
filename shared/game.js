@@ -1032,7 +1032,8 @@
       if (p.ships.length === 1) p.active = 0;
       this.ensureDaily(p);
       this.addLog('ship', p, p.name + M(' achète un ') + offer.name + M(' d\'état ') + offer.cond + M(' % à ') + offer.price + M(' pièces') + (p.ships.length > 1 ? M(' (flotte : ') + p.ships.length + M(' navires)') : '') + '.');
-      return { ok: true };
+      const ship = p.ships[p.ships.length - 1];
+      return { ok: true, uid: uid, name: nomOf(ship), model: offer.name, id: offer.id, cond: offer.cond };
     }
 
     baptize(key) {
@@ -1147,16 +1148,21 @@
       return { ok: true };
     }
     // le moral se gagne et se perd jour après jour : la paie, les rats, la coque, la longueur de la traversée, la caisse
+    crewWorries(p, s, now) {
+      const out = [];
+      if (s.rats) out.push(['rats', 20]);
+      if (s.cond < 60) out.push(['hull', 10]);
+      if (s.trip) {   // le large use les hommes : quatre points par jour passé le premier, et le gros temps
+        const long = Math.min(30, Math.max(0, Math.floor((now - s.trip.at) / this.dayMs) - 1) * 4);
+        if (long) out.push(['long', long]);
+        if (weatherFor(this.seed, this.dayOf(now), s.trip.from, s.trip.to) >= 8) out.push(['gale', 25]);
+      }
+      if (p.money < 300) out.push(['broke', 20]);
+      return out;
+    }
     crewDay(p, s, now) {
       if (s.laidUp) { s.morale = PAY.normal.morale; return; }   // équipage débarqué : le suivant repart à neuf
-      let want = (PAY[s.pay] || PAY.normal).morale;
-      if (s.rats) want -= 20;
-      if (s.cond < 60) want -= 10;
-      if (s.trip) {   // le large use les hommes : quatre points par jour passé le premier, et le gros temps
-        want -= Math.min(30, Math.max(0, Math.floor((now - s.trip.at) / this.dayMs) - 1) * 4);
-        if (weatherFor(this.seed, this.dayOf(now), s.trip.from, s.trip.to) >= 8) want -= 25;
-      }
-      if (p.money < 300) want -= 20;
+      const want = this.crewWorries(p, s, now).reduce(function (a, w) { return a - w[1]; }, (PAY[s.pay] || PAY.normal).morale);
       const m = moraleOf(s);
       s.morale = Math.max(0, m + Math.max(-MORALE_FALL, Math.min(MORALE_STEP, want - m)));
     }
@@ -1755,7 +1761,7 @@
     }
 
     pub(p, now, online) {
-      const diff = this.diff, day = this.day, dayMs = this.dayMs;
+      const diff = this.diff, day = this.day, dayMs = this.dayMs, self = this;
       const ships = p.ships.map(function (s) {
         const md = shipModel(s);
         return {
@@ -1765,7 +1771,7 @@
           cap: shipCap(s), speed: Math.round(shipSpeed(s) * 100) / 100,
           tradeIn: tradeInOf(s), repair: s.cond < 100 ? repairCostOf(s) : 0, value: shipValue(s),
           port: s.trip ? null : s.port, trip: s.trip, contract: s.contract, load: s.load || null, unload: s.unload || null, yard: s.yard || null, bunker: s.bunker || null, pax: s.pax || [], time: s.time, laidUp: !!s.laidUp,
-          lastActionDay: s.lastActionDay || 0, actAt: s.actAt || 0, pay: s.pay || 'normal', morale: Math.round(moraleOf(s)), wages: wagesFor(s), cls: shipClass(s), opex: opexFor(s, p.home, diff),
+          lastActionDay: s.lastActionDay || 0, actAt: s.actAt || 0, pay: s.pay || 'normal', morale: Math.round(moraleOf(s)), wages: wagesFor(s), worries: s.laidUp ? [] : self.crewWorries(p, s, now), cls: shipClass(s), opex: opexFor(s, p.home, diff),
           trips: s.trips || 0, extras: s.extras || [], contra: s.contra || null, agent: !!s.agent, agentAt: s.agent && s.idle != null ? s.idle + AGENT.wait * dayMs : 0, stuck: s.stuck || null,
         };
       });
@@ -1819,7 +1825,7 @@
 
   return { Game: Game, START: START, SHIPS: SHIPS, COLORS: COLORS, EMOTES: EMOTES, DIFFS: DIFFS, BFT: BFT, OPEX: OPEX, speedRange: speedRange, respeed: respeed,
     AGENT: AGENT, breachRisk: breachRisk, ALEAS: ALEAS, MONDE: MONDE, TRAFIC: TRAFIC, ofGood: ofGood, burnLeft: burnLeft, tankOf: tankOf, progress: progress, offersFor: offersFor, timeOffersFor: timeOffersFor, fuelPriceFor: fuelPriceFor, marketFor: marketFor,
-    weatherFor: weatherFor, portWeather: portWeather, planTrip: planTrip, hullPerDay: hullPerDay, hullExpected: hullExpected, REPAIR: REPAIR, WAGES: WAGES, MORALE_LOW: MORALE_LOW, lateCut: lateCut, estimate: estimate, paxOffers: paxOffersFor, CABINS: CABINS, PAX: PAX, paxAboard: paxAboard, quayHours: quayHours, yardHours: yardHours, bunkerHours: bunkerHours, quayUntil: quayUntil, arrivalAfter: arrivalAfter, milesOf: milesOf, bftName: bftName, flagFactor: flagFactor, opexFor: opexFor,
+    weatherFor: weatherFor, portWeather: portWeather, planTrip: planTrip, hullPerDay: hullPerDay, hullExpected: hullExpected, REPAIR: REPAIR, WAGES: WAGES, PAY: PAY, MORALE_LOW: MORALE_LOW, lateCut: lateCut, estimate: estimate, paxOffers: paxOffersFor, CABINS: CABINS, PAX: PAX, paxAboard: paxAboard, quayHours: quayHours, yardHours: yardHours, bunkerHours: bunkerHours, quayUntil: quayUntil, arrivalAfter: arrivalAfter, milesOf: milesOf, bftName: bftName, flagFactor: flagFactor, opexFor: opexFor,
     INTEREST: INTEREST, OFFICE_DAYS: OFFICE_DAYS, FLAG_FEE: FLAG_FEE, TUG_FEE: TUG_FEE, KNOTS: KNOTS,
     ICE_LAT: ICE_LAT, ICE_HIT: ICE_HIT, ICE_MAX_HITS: ICE_MAX_HITS, ICE_MISS: ICE_MISS, FIELD_GRACE: FIELD_GRACE, icyPts: icyPts,
     ENTER_GRACE: ENTER_GRACE,

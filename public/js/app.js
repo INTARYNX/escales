@@ -98,8 +98,9 @@
   function effPanel(m) {
     if (!m) return 'crew';
     if (panel === 'office' || panel === 'crew' || panel === 'today' || panel === 'settings') return panel;
-    if (m.trip) return 'sea';
     if (!m.ship && panel !== 'ship') return 'ship';
+    if (panel === 'hands' && m.ship) return 'hands';
+    if (m.trip) return 'sea';
     if (panel === 'sea') return 'sail';
     return panel;
   }
@@ -211,12 +212,14 @@
     renderHud(m);
     renderChalk(m);
     renderFleet(m);
+    renderCrewLine(m);
     renderFinal();
     renderClipboard(m);
     syncTabs();
     renderBadge(m);
     renderPaper(m);
     renderMapInfo(m);
+    checkSigned();
   }
 
   // bande de la flotte : un bouton par navire, le navire actif est étoilé
@@ -231,12 +234,39 @@
     if (el._sig === sig) return; el._sig = sig;
     let h = '';
     m.ships.forEach(function (s, i) {
-      let where;
-      if (s.trip) where = M('en mer → ') + portName(s.trip.to) + ' (' + Math.round(GAMELIB.progress(s.trip, localNow()) * 100) + M(' %) · état ') + s.cond + ' %';
-      else where = (quayTxt(s) || M('à quai')) + ' · ' + portName(s.port) + M(' · état ') + s.cond + ' %' + (s.laidUp ? M(' · désarmé') : '');
-      h += '<button data-act="selectship" data-i="' + i + '"' + (m.active === i ? ' class="on"' : '') + (' title="' + M('Choisir ce navire') + '"><b>') + esc(s.name) + (m.active === i ? ' ★' : '') + '</b><i>' + esc(s.model.toLowerCase()) + ' · ' + esc(where) + '</i>' + tankBar(s) + '</button>';
+      const where = s.trip ? M('en mer → ') + portName(s.trip.to) + ' (' + Math.round(GAMELIB.progress(s.trip, localNow()) * 100) + ' %)' : (s.laidUp ? M('désarmé§navire') : quayTxt(s) || M('à quai')) + ' · ' + portName(s.port);
+      h += '<button data-act="selectship" data-i="' + i + '"' + (m.active === i ? ' class="on" aria-current="true"' : '') + ' title="' + M('Choisir ce navire') + '"><b><span>' + esc(s.name) + '</span><em>' + s.cond + ' %</em></b><i>' + esc(s.model.toLowerCase()) + ' · ' + esc(where) + '</i>' + tankBar(s) + '</button>';
     });
     el.innerHTML = h;
+  }
+
+  // sous la flotte : l'équipage du navire choisi, un toucher ouvre sa fiche
+  function moodOf(s) { return s.morale >= 80 ? M('content') : s.morale >= GAMELIB.MORALE_LOW ? M('calme§équipage') : M('mécontent'); }
+  function renderCrewLine(m) {
+    const el = $('crewline'), s = m && m.ship;
+    document.body.setAttribute('data-ship', s ? s.id : '');   // chaque type de navire a sa cabine
+    el.hidden = !s; if (!s) return;
+    const html = s.laidUp ? '<span>' + M('Équipage débarqué') + '</span><i>›</i>'
+      : '<span>' + M('Équipage') + ' : <b>' + moodOf(s) + '</b> · ' + s.morale + '/100 · ' + PAYS.find(function (p) { return p[0] === s.pay; })[1].toLowerCase() + '</span><i>›</i>';
+    if (el._html !== html) { el._html = html; el.innerHTML = html; }
+    el.classList.toggle('low', !s.laidUp && s.morale < GAMELIB.MORALE_LOW);
+  }
+  const WORRIES = { rats: M('Des rats à bord'), hull: M('Coque en mauvais état (sous 60 %)'), long: M('Longue traversée'), gale: M('Gros temps'), broke: M('Caisse presque vide') };
+  function paperHands(m) {
+    const s = m.ship;
+    let h = '<h2>' + M('Équipage') + ' — ' + esc(s.name) + '</h2>';
+    if (s.laidUp) return h + '<div class="note">' + M('Navire désarmé : l\'équipage est débarqué et ne coûte rien. Réarme le navire pour en retrouver un.') + '</div>';
+    h += '<div class="moral' + (s.morale < GAMELIB.MORALE_LOW ? ' low' : '') + '"><i style="width:' + s.morale + '%"></i></div>' +
+      '<div class="note"><b>' + moodOf(s) + '</b> · ' + M('moral ') + s.morale + M(' sur 100') + ' · ' + M('salaires : ') + fmtInt(s.wages) + M(' pièces par jour') + '</div><h3>' + M('Paie') + '</h3>';
+    PAYS.forEach(function (p) {
+      const cur = p[0] === s.pay;
+      h += lineHtml(p[1], cur ? '<span class="tag prod">' + M('actuelle') + '</span>' : '', M('moral visé : ') + GAMELIB.PAY[p[0]].morale, fmtInt(Math.round(GAMELIB.WAGES[s.id] * GAMELIB.PAY[p[0]].k)), '',
+        cur ? '' : '<button class="go" data-act="wages" data-uid="' + s.uid + '" data-level="' + p[0] + '">' + M('Choisir') + '</button>');
+    });
+    h += '<h3>' + M('Ce qui pèse sur le moral') + '</h3>';
+    const w = s.worries || [];
+    h += w.length ? w.map(function (x) { return lineHtml(WORRIES[x[0]], '', '', '−' + x[1], 'high', ''); }).join('') : '<div class="note">' + M('Rien à signaler.') + '</div>';
+    return h + '<div class="note">' + M('Le moral bouge jour après jour. Bas, il amène bagarres, désertions à l\'escale et grève en mer. Haut, le navire s\'use moins et tombe moins en panne.') + '</div>';
   }
 
   // classement final quand le temps de la partie est écoulé
@@ -329,7 +359,7 @@
       else active = eff === p;
       b.classList.toggle('on', active);
       let dis = false;
-      if (atSea) dis = p !== 'today' && p !== 'crew' && p !== 'sail' && p !== 'office' && !(p === 'ship' && m.ships.some(function (s) { return !s.trip; }));
+      if (atSea) dis = p !== 'today' && p !== 'crew' && p !== 'hands' && p !== 'sail' && p !== 'office' && !(p === 'ship' && m.ships.some(function (s) { return !s.trip; }));
       else if (noShip) dis = p !== 'today' && p !== 'ship' && p !== 'crew' && p !== 'office';
       // un ordre sans objet disparaît ; celui qu'on est en train de lire reste
       const sh = m && m.ship;
@@ -385,7 +415,7 @@
       else if (s.contract) add('todo', who + M(' : appareiller pour ') + portName(s.contract.to), s.contract.qty + M(' t en cale, fret ') + fmtInt(s.contract.total) + M(' pièces') + dueText(s.contract) + '.', i, 'sail', M('Partir'));
       else add('todo', who + M(' attend tes ordres à ') + portName(s.port), s.time ? M('Fret au temps : un jour à quai n\'est pas payé.') : M('Choisis un fret, puis appareille.'), i, s.time ? 'sail' : 'freight', s.time ? M('Partir') : M('Fréter'));
     });
-    m.ships.forEach(function (s, i) { if (s.morale < GAMELIB.MORALE_LOW) add('todo', s.name + M(' : l\'équipage gronde'), M('Moral ') + s.morale + M(' sur 100. Désertions, bagarres et grève guettent.'), i, 'office', M('Bureau')); });
+    m.ships.forEach(function (s, i) { if (s.morale < GAMELIB.MORALE_LOW) add('todo', s.name + M(' : l\'équipage gronde'), M('Moral ') + s.morale + M(' sur 100. Désertions, bagarres et grève guettent.'), i, 'hands', M('Équipage')); });
     const age = m.lastOfficeAge || 0;
     if (age > (D.theftDays - 1) * snap.dayMs) add(age > D.theftDays * snap.dayMs ? 'urgent' : 'todo', M('Vérifier les comptes'), M('Sans contrôle, la caisse est pillée.'), -1, 'office', M('Bureau'));
     return out;
@@ -526,13 +556,38 @@
     return job(s.yard, s.yard ? M('Au chantier, état ') + s.yard.cond + ' % : ' : '') + job(s.bunker, s.bunker ? M('Soute, ') + s.bunker.qty + M(' unités : ') : '') + (s.unload && localNow() < s.unload.until ? ('<div class="news">' + M('Les dockers déchargent ')) + s.unload.cargo.qty + M(' t ') + GAMELIB.ofGood(s.unload.cargo.good) + M(' : encore ') + fmtDur(s.unload.until - localNow()) + M(', puis ') + fmtInt(s.unload.total) + (M(' pièces.') + '</div>') : '') +
       (s.load ? ('<div class="news">' + M('Chargement : cale pleine dans ')) + fmtDur(s.load.until - localNow()) + '.</div>' : '');
   }
+  // le fret est signé : avant de partir, la cale, la soute, la coque, puis le départ, chacun avec son bouton
+  function departSteps(m) {
+    const sh = m.ship, c = m.contract;
+    if (!sh || !(c || sh.time)) return null;
+    const now = localNow(), on = function (j) { return j && now < j.until; }, left = function (j) { return fmtDur(j.until - now); };
+    const what = c ? c.qty + M(' t ') + GAMELIB.ofGood(c.good) + ' → ' + portName(c.to) + M(' · fret ') + fmtInt(c.total) + M(' pièces') : sh.time.rate + M(' pièces/t/jour · ') + sh.time.left + M(' jour(s) restant(s)');
+    let rows = '';
+    const row = function (mark, name, text, panel, label) {
+      rows += '<div class="step s-' + mark + '"><i>' + { ok: '✓', wait: '…', no: '!' }[mark] + '</i><span><b>' + name + '</b> ' + text + '</span>' + (panel ? '<button class="' + (mark === 'no' || panel === 'sail' ? 'primary' : 'go') + '" data-panel="' + panel + '">' + label + '</button>' : '') + '</div>';
+    };
+    if (c) row(on(sh.load) ? 'wait' : 'ok', M('Cale'), on(sh.load) ? M('les dockers chargent, encore ') + left(sh.load) : M('chargée'));
+    // « need » à la vitesse de croisière ; on n'est bloqué que si la soute ne suffit même pas au ralenti
+    const need = c ? sailPlanOf(m, c.to).need : 0, have = Math.floor(fuelLater(sh)), short = !!c && have < sailPlanOf(m, c.to, 0).need;
+    if (on(sh.bunker)) row('wait', M('Carburant'), M('plein en cours, encore ') + left(sh.bunker));
+    else row(short ? 'no' : have < need ? 'wait' : 'ok', M('Carburant'), have + '/' + sh.fuelCap + (need ? M(' unités, il en faut ') + need : M(' unités')), short || have < sh.fuelCap - 1 ? 'fuel' : '', M('RAVITAILLER'));
+    if (on(sh.yard)) row('wait', M('Coque'), M('au chantier, encore ') + left(sh.yard));
+    else row(sh.cond < ALEAS.SEAWORTHY || sh.rats ? 'no' : 'ok', M('Coque'), M('état ') + sh.cond + ' %' + (sh.cond < 100 ? M(' · révision complète : ') + workTime(GAMELIB.yardHours(100 - sh.cond)) : ''), sh.cond < 100 || sh.rats ? 'repair' : '', M('RÉVISER'));
+    const held = !!(sh.quarantine && sh.quarantine.until > snap.day), busy = quayBusy(sh);
+    row(held || short ? 'no' : busy ? 'wait' : 'ok', M('Départ'), held ? M('retenu en quarantaine') : short ? M('fais d\'abord le plein') : busy ? M('possible dans ') + fmtDur(GAMELIB.quayUntil(sh) - now) : M('prêt à appareiller'), held || short || busy ? '' : 'sail', M('APPAREILLER'));
+    const note = busy ? M('Ravitailler et réviser restent possibles : ça se fait à la suite et retarde le départ d\'autant.') : '';
+    return { what: what, html: rows + (note ? '<div class="note">' + note + '</div>' : '') };
+  }
+  function nextStepHtml(m) {
+    const n = departSteps(m);
+    return n ? '<div class="next"><b>' + M('Fret signé : ') + esc(n.what) + '</b>' + n.html + '</div>' : '';
+  }
   function paperFreight(m) {
     const offers = GAMELIB.offersFor(snap.seed, snap.day, m.port);
     let h = ('<h2>' + M('Fret — ')) + esc(portName(m.port)) + '</h2>' +
-      ('<div class="note">' + M('Offres du jour, une par port voisin. Affrète une cargaison qui tient dans ta cale ; le fret est payé une fois déchargé.') + '</div>') + quayHtml(m.ship);
-    if (m.contract) {
-      h += ('<div class="news">' + M('Fret signé : ')) + m.contract.qty + M(' t ') + GAMELIB.ofGood(m.contract.good) + ' → ' + esc(portName(m.contract.to)) + M(' · fret ') + fmtInt(m.contract.total) + M(' pièces · ') + m.contract.rate + (M(' pièces/t') + '</div>');
-    }
+      ('<div class="note">' + M('Offres du jour, une par port voisin. Affrète une cargaison qui tient dans ta cale ; le fret est payé une fois déchargé.') + '</div>') + quayHtml(m.ship && m.contract ? Object.assign({}, m.ship, { load: null }) : m.ship);
+    h += nextStepHtml(m);
+    if (m.contract) h += '<h3>' + M('Changer de cargaison') + '</h3>';
     offers.forEach(function (o) {
       const cur = m.contract && m.contract.to === o.to && m.contract.qty === o.qty && m.contract.good === o.good;
       const fits = o.qty <= m.cap, qh = m.ship ? GAMELIB.quayHours(m.ship.id, o.good, o.qty) / 24 * snap.dayMs : 0;
@@ -1045,6 +1100,7 @@
     else if (eff === 'ship') h = paperShip(m);
     else if (eff === 'office') h = paperOffice(m);
     else if (eff === 'crew') h = paperCrew(m);
+    else if (eff === 'hands' && m.ship) h = paperHands(m);
     else if (eff === 'sea' && m.trip) h = paperSea(m);
     else h = ('<h2>' + M('Cabine') + '</h2><div class="note">' + M('Choisis un ordre sur le presse-papiers.') + '</div>');
     const el = $('paper');
@@ -1397,6 +1453,35 @@
     window.scrollTo(0, Math.max(0, Math.round(window.scrollY + r.top - under - 6)));
   }
 
+  // les grandes nouvelles : un navire acheté, un fret signé, avec la suite à faire
+  let popupGo = null, signing = null;
+  function showPopup(title, msg, sub, label, go) {
+    $('bravo-title').textContent = title; $('bravo-msg').textContent = msg; $('bravo-sub').textContent = sub; $('bravo-go').textContent = label;
+    popupGo = go; $('bravo').className = 'on';
+  }
+  function closePopup() { $('bravo').className = ''; const go = popupGo; popupGo = null; if (go) go(); }
+  function goPanel(p) { panel = p; paperSig = ''; setView('port'); render(); showPaperTop(); }
+  function showBravo(o) {
+    const m = me();
+    $('bravo-cv').hidden = false;
+    PE.Ship.portrait($('bravo-cv'), o.id, m ? m.color : '#d2422c', o.cond);
+    showPopup(M('FÉLICITATIONS, CAPITAINE !'), M('Le ') + o.name + ' (' + o.model.toLowerCase() + M(') est à toi.'), M('Bon vent, bonne mer et bonne chance !'), M('MONTER À BORD'), function () {
+      const mm = me(), k = mm ? mm.ships.findIndex(function (s) { return s.uid === o.uid; }) : -1;
+      if (k >= 0 && k !== mm.active) act('selectship', { i: k });
+      goPanel('freight'); window.scrollTo(0, 0);
+    });
+  }
+  // la réponse et la nouvelle vue n'arrivent pas dans un ordre sûr : on attend de voir le fret signé
+  function checkSigned() {
+    const m = signing && me(); if (!m || !m.ship) return;
+    if (signing.total != null ? !(m.contract && m.contract.total === signing.total) : !m.ship.time) return;
+    signing = null;
+    const n = departSteps(m); if (!n) return;
+    $('bravo-cv').hidden = true;
+    showPopup(M('FRET SIGNÉ !'), n.what, '', M('J\'AI COMPRIS'), null);
+    $('bravo-sub').innerHTML = n.html;
+  }
+
   // ---------- démarrage
   function init() {
     I18N.page(document);
@@ -1419,12 +1504,16 @@
     });
     document.addEventListener('click', function (e) {
       const fs = e.target.closest('[data-focus]');
-      if (fs) { mapFocus = fs.getAttribute('data-focus'); lastC = 0; renderMapInfo(me()); centerMap(); return; }
+      if (fs) {   // toucher un navire sous la carte le choisit aussi : un seul navire « en cours » partout
+        mapFocus = fs.getAttribute('data-focus'); lastC = 0; renderMapInfo(me()); centerMap();
+        const k = me().ships.findIndex(function (s) { return s.uid === mapFocus; }); if (k >= 0 && k !== me().active) act('selectship', { i: k });
+        return; }
       if (e.target.closest('[data-copycode]')) { copyCode(); return; }
       const rs = e.target.closest('[data-resume]');
       if (rs) { resume($(rs.getAttribute('data-resume')).value, rs.getAttribute('data-resume') === 'j-code' ? 'j-msg' : null); return; }
       const pb = e.target.closest('[data-panel]');
       if (pb) {
+        $('bravo').className = '';   // un bouton de la fenêtre « fret signé » mène à la fiche
         panel = pb.getAttribute('data-panel'); paperSig = ''; sellAsk = null;
         // le courtier se visite depuis un navire à quai : si l'actif est en mer, on passe à un autre
         if (panel === 'ship' && me() && me().trip) { const k = me().ships.findIndex(function (s) { return !s.trip; }); if (k >= 0) act('selectship', { i: k }); }
@@ -1458,7 +1547,8 @@
       if (e.target.closest('[data-shoal]')) { openField('shoal'); return; }
       const b = e.target.closest('[data-act]'); if (!b || b.disabled) return;
       const a = b.getAttribute('data-act');
-      if (a === 'charter') act('charter', { offer: b.getAttribute('data-offer') });
+      // la suite s'affiche en haut de la fiche : on y remonte
+      if (a === 'charter' || a === 'time') act(a, { offer: b.getAttribute('data-offer') }, function (o) { if (o.ok) { $('paper').scrollTop = 0; showPaperTop(); signing = { total: a === 'charter' ? o.total : null }; checkSigned(); } });
       else if (a === 'sail') {
         // on sort d'abord du port à la barre (fenêtre bleue), puis on appareille
         const to = b.getAttribute('data-to'), mm = me();
@@ -1473,13 +1563,12 @@
       else if (a === 'speed') act('speed', { knots: Number(b.getAttribute('data-kn')) });
       else if (a === 'advance') act('advance', {});
       else if (a === 'refuel') act('refuel', { qty: Number(b.getAttribute('data-qty')) || 0 });
-      else if (a === 'buyship') act('buyship', { ship: b.getAttribute('data-ship') });
+      else if (a === 'buyship') act('buyship', { ship: b.getAttribute('data-ship') }, function (o) { if (o.ok) showBravo(o); });
       else if (a === 'repair') act('repair', { target: Number(b.getAttribute('data-target')) || 100 });
       else if (a === 'office') act('office', {});
       else if (a === 'loan' || a === 'repay') act(a, { amount: Number(b.getAttribute('data-amount')) || 0 });
       else if (a === 'bust') { if (bustAsk || !me().ships.length) { bustAsk = false; act('bust', {}); } else { bustAsk = true; paperSig = ''; render(); } }
       else if (a === 'homeport') act('homeport', { port: b.getAttribute('data-port') });
-      else if (a === 'time') act('time', { offer: b.getAttribute('data-offer') });
       else if (a === 'sellship') { sellAsk = null; act('sellship', { uid: b.getAttribute('data-uid') }); }
       else if (a === 'wages') act('wages', { uid: b.getAttribute('data-uid'), level: b.getAttribute('data-level') });
       else if (a === 'agent') act('agent', { uid: b.getAttribute('data-uid'), on: b.getAttribute('data-on') === '1' });
@@ -1526,6 +1615,7 @@
     window.addEventListener('pagehide', keepView);
     document.addEventListener('visibilitychange', function () { if (document.hidden) keepView(); });
     // classement final : continuer la partie
+    $('bravo-go').addEventListener('click', closePopup);
     const fc = $('final-continue');
     if (fc) fc.addEventListener('click', function () { act('keepgoing', {}); });
     // pilotage : boutons maintenus + clavier
