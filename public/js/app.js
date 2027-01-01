@@ -437,8 +437,14 @@
       }
       // en mer, l'onglet Cabine montre déjà la traversée : « Appareiller » n'a plus d'objet ; de même devant l'écran du départ
       const leaving = !!(m && m.ship && pendingSail && pendingSail.out && pendingSail.uid === m.ship.uid);
-      b.hidden = dis || (p === 'sail' && (atSea || (leaving && active)));
+      // sans fret signé, pas d'ordre de départ : on choisit d'abord sa cargaison (le départ à vide est au bas de la fiche Fret)
+      const loaded = !!(m && (m.contract || (sh && sh.time)));
+      b.hidden = dis || (p === 'sail' && (atSea || !loaded || (leaving && active)));
     });
+    // tant que les dockers travaillent, le bouton annonce l'attente au lieu d'inviter à partir
+    const wait = m && m.ship && !atSea && quayBusy(m.ship) ? GAMELIB.quayUntil(m.ship) - localNow() : 0, sail = $('ord-sail');
+    const label = wait > 0 ? M('DÉPART DANS ') + fmtDur(wait) : M('APPAREILLER'), span = sail.querySelector('span');
+    sail.classList.toggle('wait', wait > 0); if (span.textContent !== label) span.textContent = label;
     const route = $('ohead-route'); if (route) route.hidden = $('ord-sail').hidden;
   }
 
@@ -688,6 +694,9 @@
         ('<div class="note">' + M('Les jours passés à quai courent sans être payés. Fret au temps et fret de voyage ne se cumulent pas.') + '</div>');
     }
     if (m.ship) h += smuggleHtml(m);
+    if (m.ship && !m.contract && !m.ship.time) h += '<h3>' + M('Rien ne te convient ?') + '</h3>' + (m.ship.laidUp
+      ? lineHtml(M('Navire désarmé'), '', M('Réarme-le pour repartir.'), '', '', '<button data-panel="sail">' + M('Réarmer') + '</button>', 'wide')
+      : lineHtml(M('Sans fret'), '', M('Aller chercher une cargaison dans un autre port, ou laisser le navire à quai à frais réduits.'), '', '', '<button data-panel="sail">' + M('Partir à vide ou désarmer') + '</button>', 'wide'));
     return h;
   }
 

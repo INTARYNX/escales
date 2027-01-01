@@ -466,3 +466,6 @@ body[data-ship=conteneur] .porthole::after{background-image:url(/img/window-cont
 .meteo h3:not(:first-child){margin-top:8px}
 .meteo p{margin:3px 0}.meteo ul{list-style:none;margin:0;padding:0}.meteo li{display:flex;gap:8px}.meteo time{flex:0 0 11ch}
 .meteo .bad{color:#8a1f12}.meteo .end{text-align:center;margin:6px 0 0;opacity:.6}
+
+/* à quai, chargement en cours : le départ est annoncé, pas proposé */
+.sheet #ord-sail.wait{background:#d9d4c2;color:#5b5546}.sheet #ord-sail.wait svg{opacity:.5}
