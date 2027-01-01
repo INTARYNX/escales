@@ -253,7 +253,7 @@
     let h = '';
     m.ships.forEach(function (s, i) {
       const where = s.trip ? (s.trip.enter ? M('en rade de ') + portName(s.trip.to) : M('en mer → ') + portName(s.trip.to) + ' (' + Math.round(GAMELIB.progress(s.trip, localNow()) * 100) + ' %)') : (s.laidUp ? M('désarmé§navire') : quayTxt(s) || M('à quai')) + ' · ' + portName(s.port);
-      h += '<button data-act="selectship" data-i="' + i + '"' + (m.active === i ? ' class="on" aria-current="true"' : '') + ' title="' + M('Choisir ce navire') + '"><b><span>' + esc(s.name) + '</span><em>' + s.cond + ' %</em></b><i>' + esc(s.model.toLowerCase()) + ' · ' + esc(where) + '</i>' + tankBar(s) + '</button>';
+      h += '<button data-act="selectship" data-i="' + i + '"' + (m.active === i ? ' class="on" aria-current="true"' : '') + ' title="' + M('Choisir ce navire') + '"><b><span>' + esc(s.name) + '</span><em>' + M('état ') + s.cond + ' %</em></b><i>' + esc(s.model.toLowerCase()) + ' · ' + esc(where) + '</i>' + tankBar(s) + '</button>';
     });
     el.innerHTML = h;
   }
@@ -264,8 +264,8 @@
     const el = $('crewline'), s = m && m.ship;
     document.body.setAttribute('data-ship', s ? s.id : '');   // chaque type de navire a sa cabine
     el.hidden = !s; if (!s) return;
-    const html = s.laidUp ? '<span>' + M('Équipage débarqué') + '</span><i>›</i>'
-      : '<span>' + M('Équipage') + ' : <b>' + moodOf(s) + '</b> · ' + s.morale + '/100 · ' + PAYS.find(function (p) { return p[0] === s.pay; })[1].toLowerCase() + '</span><i>›</i>';
+    const html = s.laidUp ? '<span>' + M('Équipage débarqué') + '</span><i>' + M('Gérer') + ' ›</i>'
+      : '<span>' + M('Équipage') + ' : <b>' + moodOf(s) + '</b> · ' + s.morale + '/100 · ' + PAYS.find(function (p) { return p[0] === s.pay; })[1].toLowerCase() + '</span><i>' + M('Gérer') + ' ›</i>';
     if (el._html !== html) { el._html = html; el.innerHTML = html; }
     el.classList.toggle('low', !s.laidUp && s.morale < GAMELIB.MORALE_LOW);
   }

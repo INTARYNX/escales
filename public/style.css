@@ -246,7 +246,7 @@ body.ashore .paper{max-height:none;overflow:visible}
 .shipbar{grid-column:1/-1;order:0;display:flex;flex-direction:column;gap:4px;padding:6px 8px;background:#1b2029;border-bottom:3px solid var(--brass)}
 .cabin{grid-template-rows:auto 1fr}
 .crewline{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;text-align:left;min-height:34px;padding:4px 8px;background:#2a3140;border:1px solid #4a566b;color:var(--ink);font:inherit}
-.crewline b{color:var(--gold)}.crewline i{font-style:normal;font-size:18px;line-height:1}
+.crewline b{color:var(--gold)}.crewline i{font-style:normal;white-space:nowrap;text-decoration:underline}
 .crewline.low{background:#4a2a22;border-color:#a0564a}
 .moral{height:12px;background:#d8d4c2;border:2px solid #444444;margin:6px 0 4px}.moral i{display:block;height:100%;background:#47694a}.moral.low i{background:#a0452f}
 
@@ -278,6 +278,8 @@ body.ashore.at-broker[data-ship] .peg{background:#4a3a33}
 #fleet{flex-wrap:nowrap;overflow-x:auto}#fleet button{flex:1 0 165px;max-width:320px}
 #fleet button b{display:flex;justify-content:space-between;gap:6px}#fleet button em{font-style:normal;font-weight:400}
 #fleet button i{display:block}
+/* un seul navire : rien à choisir, donc un titre et non un bouton */
+#fleet button:only-child{max-width:none;background:none;color:var(--ink);border:0;box-shadow:none;padding:2px 8px;cursor:default}
 .fleet:empty{display:none}
 .fleet button{flex:1 1 120px;text-align:left;background:#f7f4ec;border:2px solid #444444;box-shadow:inset 1px 1px 0 rgba(255,255,255,.55),inset -1px -1px 0 rgba(0,0,0,.25),1px 2px 3px rgba(0,0,0,.35);padding:4px 6px;font:inherit;font-size:11px;color:#1c1c1c;line-height:1.25;min-height:40px}
 .fleet button.on{background:var(--navy);color:#fff;border-color:#000}
@@ -445,6 +447,7 @@ body.ashore.at-broker[data-ship] .peg{background:#4a3a33}
 .lift button{flex:1 1 0;min-width:0}
 @media(max-width:859px){
   #hud .hs{display:none}
+  #fleet button{max-width:none}
   .lift button{font-size:11px;overflow-wrap:anywhere}.lift button b{font-size:16px}
   .bulkhead{padding:6px}
   body .porthole,body[data-ship] .porthole{width:100%;max-width:560px;aspect-ratio:800/340}
@@ -457,5 +460,6 @@ body.ashore.at-broker[data-ship] .peg{background:#4a3a33}
   .sheet .order[data-panel="sail"]{flex-direction:row;gap:8px;min-height:44px;font-size:16px;background:#d6bf82}
   .sheet .order[data-panel="sail"].on{background:var(--navy)}
   .order svg{width:22px;height:22px}
+  .sheet .order span{font-size:10px}.sheet .order[data-panel="sail"] span{font-size:16px}
 }
 @media(max-width:380px){.sheet .order{font-size:10px;padding:4px 0}}
