@@ -212,6 +212,7 @@
     watchShip(m);
     renderHud(m);
     renderChalk(m);
+    renderMeteo(m);
     renderFleet(m);
     renderCrewLine(m);
     renderFinal();
@@ -337,6 +338,46 @@
     if (m.debt > 0) h += ('<span>' + M('dette ') + '<b>') + fmtInt(m.debt) + '</b></span>';
     h += ('<span>' + M('statut ') + '<b>') + m.status + '</b></span>';
     $('hud').innerHTML = h;
+  }
+
+  // sous le hublot, de quoi voir venir (le jeu est lent) : le temps sur cinq jours, puis ce qui attend le navire
+  // au port, le temps sur place (ou sur la route du fret signé) ; en mer, celui de la traversée
+  function renderMeteo(m) {
+    const el = $('meteo'), tr = m && m.trip, to = tr ? tr.to : m && m.contract && m.contract.to;
+    el.hidden = !(m && (tr || m.port)); if (el.hidden) return;
+    const at = function (d) { return tr ? GAMELIB.weatherFor(snap.seed, d, tr.from, tr.to) : to ? GAMELIB.weatherFor(snap.seed, d, m.port, to) : GAMELIB.portWeather(snap.seed, d, m.port); };
+    const now = localNow(), eta = tr ? etaOf(tr) : 0, arrives = tr && eta > now ? (eta < now + dayLeft() ? 0 : 1 + Math.floor((eta - now - dayLeft()) / snap.dayMs)) : -1;
+    const date = function (t) { return new Date(t - clockSkew); };   // à l'heure de l'appareil
+    let worst = 0, days = '';
+    for (let i = 0; i < 5; i++) {
+      const b = at(snap.day + i); worst = Math.max(worst, b);
+      const name = i === 0 ? M('Auj.') : i === 1 ? M('Demain') : date(now + i * snap.dayMs).toLocaleDateString(I18N.locale(), { weekday: 'short' });
+      days += '<div class="' + (b >= 8 ? 'bad' : b >= 6 ? 'mid' : '') + (i === arrives ? ' port' : '') + '" title="' + GAMELIB.bftName(b) + '"><small>' + name + '</small><i aria-hidden="true">' + (b >= 10 ? '⛈️' : b >= 8 ? '🌧️' : b >= 6 ? '💨' : b >= 3 ? '⛅' : '🌤️') + '</i><b>' + M('force ') + b + '</b>' + (i === arrives ? '<em>⚓ ' + M('arrivée') + '</em>' : '') + '</div>';
+    }
+    const html = '<h3>' + (to ? M('Météo vers ') + esc(portName(to)) : M('Météo à ') + esc(portName(m.port))) + (localWx(m).fog ? ' · ' + M('brume épaisse') : '') + '</h3><div class="days">' + days + '</div>' +
+      (worst >= 8 ? '<p>' + M('Gros temps en vue : en mer, ralentir épargne la coque.') + '</p>' : '') + agendaHtml(m);
+    if (el._html !== html) { el._html = html; el.innerHTML = html; }
+  }
+  function agendaHtml(m) {
+    const s = m.ship, now = localNow(), list = [];
+    const add = function (t, text) { if (t > now) list.push([t, text]); };
+    if (s) {
+      const c = m.contract;
+      if (s.unload) add(s.unload.until, M('Fret déchargé : +') + fmtInt(s.unload.total) + M(' pièces'));
+      if (s.load) add(s.load.until, M('Cale pleine'));
+      if (s.bunker) add(s.bunker.until, M('Plein terminé'));
+      if (s.yard) add(s.yard.until, M('Chantier terminé'));
+      if (s.trip) add(etaOf(s.trip), M('Arrivée à ') + esc(portName(s.trip.to)) + (c ? M(', puis déchargement (') + fmtInt(c.total) + M(' pièces)') : ''));
+      else if (c && quayBusy(s)) add(GAMELIB.quayUntil(s), M('Départ possible pour ') + esc(portName(c.to)));
+      if (s.quarantine && s.quarantine.until > snap.day) add(now + dayLeft() + (s.quarantine.until - snap.day - 1) * snap.dayMs, M('Fin de la quarantaine'));
+      if (c && c.due) add(c.due, M('Date limite de livraison'));
+    }
+    add(now + dayLeft(), M('Nouveaux frets et télégrammes'));
+    const when = function (t) {
+      const d = new Date(t - clockSkew), days = Math.round((new Date(d).setHours(0, 0, 0, 0) - new Date(now - clockSkew).setHours(0, 0, 0, 0)) / 86400000);
+      return (days === 0 ? '' : days === 1 ? M('demain ') : d.toLocaleDateString(I18N.locale(), { weekday: 'short' }) + ' ') + d.toLocaleTimeString(I18N.locale(), { hour: '2-digit', minute: '2-digit' });
+    };
+    return '<h3>' + M('À venir') + '</h3><ul>' + list.sort(function (x, y) { return x[0] - y[0]; }).map(function (e) { return '<li><time>' + when(e[0]) + '</time><span>' + e[1] + '</span></li>'; }).join('') + '</ul>';
   }
 
   function renderChalk(m) {

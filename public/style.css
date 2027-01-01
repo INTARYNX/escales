@@ -450,3 +450,14 @@ body[data-ship=conteneur] .porthole::after{background-image:url(/img/window-cont
   .sheet .order span{font-size:10px}.sheet .order[data-panel="sail"] span{font-size:16px}
 }
 @media(max-width:380px){.sheet .order{font-size:10px;padding:4px 0}}
+
+/* bulletin météo de la cabine */
+.meteo{width:100%;max-width:560px;background:#1b2029;color:var(--ink);border:2px solid var(--brass);padding:6px 8px 8px;box-shadow:0 4px 8px rgba(0,0,0,.4)}
+.meteo h3{margin:0 0 5px;font:700 13px Georgia,serif;letter-spacing:.06em;text-transform:uppercase;text-align:center;color:var(--gold)}
+.meteo .days{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}
+.meteo .days div{display:flex;flex-direction:column;align-items:center;text-align:center;padding:4px 2px;background:#2a3140;border-bottom:4px solid #47694a;line-height:1.25}
+.meteo .days div.mid{border-bottom-color:#b08d4a}.meteo .days div.bad{border-bottom-color:#c05a45;background:#3d2b2b}
+.meteo i{font-style:normal;font-size:22px}.meteo small{font-size:12px}.meteo span{font-size:12px;opacity:.85}
+.meteo b{font-size:12px;white-space:nowrap}.meteo em{font-style:normal;font-size:11px;font-weight:700;color:var(--gold);white-space:nowrap}.meteo .days div.port{outline:2px solid var(--gold)}
+.meteo h3:not(:first-child){margin-top:8px}.meteo ul{list-style:none;margin:0;padding:0}.meteo li{display:flex;gap:8px;padding:3px 0;border-top:1px solid #3a4354;font-size:13px}.meteo time{flex:0 0 84px;color:var(--gold);font-variant-numeric:tabular-nums}
+.meteo p{margin:6px 0 0;text-align:center;color:#ffb9a8;font-weight:700}
