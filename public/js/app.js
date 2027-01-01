@@ -170,7 +170,8 @@
         if (!out.ok) { $('j-msg').textContent = out.error || M('Impossible de rejoindre.'); if (cb) cb(false); return; }
         myId = out.id; token = out.token; salon = room; myName = name;
         ls('pe.token', token); ls('pe.name', name); ls('pe.salon', salon); ls('pe.pace', pace); ls('pe.company', company); ls('pe.home', home); ls('pe.diff', diff);
-        $('join').classList.add('off');
+        // au rechargement, l'attente reste à l'écran jusqu'à la première vue de la partie (voir render)
+        if (!$('join').classList.contains('splash')) $('join').classList.add('off');
         connect(); resumeNotif();
         if (cb) cb(true);
       })
@@ -190,6 +191,7 @@
   function render() {
     if (!snap) return;
     const m = me();
+    if ($('join').classList.contains('splash')) $('join').className = 'off';
     renderHud(m);
     renderChalk(m);
     renderFleet(m);
@@ -1501,8 +1503,8 @@
     if ($('j-diff')) $('j-diff').value = ls('pe.diff') || 'expert';
     if (token && myName) {
       $('j-name').value = myName; $('j-salon').value = salon; $('j-pace').value = pace;
-      doJoin(myName, salon, pace, function (ok) { if (!ok) { token = null; $('join').classList.remove('off'); $('j-msg').textContent = M('Session expirée : reprends ton nom.'); } });
-    } else $('join').classList.remove('off');   // l'accueil ne s'affiche qu'à qui n'a pas de compagnie : pas d'éclair au rechargement
+      doJoin(myName, salon, pace, function (ok) { if (!ok) { token = null; $('join').className = ''; $('j-msg').textContent = M('Session expirée : reprends ton nom.'); } });
+    } else $('join').className = '';   // le formulaire ne s'affiche qu'à qui n'a pas de compagnie : pas d'éclair au rechargement
     // classement final : continuer la partie
     const fc = $('final-continue');
     if (fc) fc.addEventListener('click', function () { act('keepgoing', {}); });
