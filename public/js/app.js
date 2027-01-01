@@ -162,13 +162,17 @@
   }
 
   // la dernière vue reste sur l'appareil : au rechargement le jeu réapparaît aussitôt, le serveur la remplace ensuite
-  function keepView() { if (snap && token && myId) ls('pe.view', JSON.stringify({ token: token, id: myId, lang: I18N.lang, skew: clockSkew, snap: snap })); }
+  function keepView() { if (snap && token && myId) ls('pe.view', JSON.stringify({ token: token, id: myId, lang: I18N.lang, skew: clockSkew, snap: snap, view: view, panel: panel, floor: brokerFloor, fortune: fortune, y: window.scrollY, top: $('paper').scrollTop })); }
   function restoreView() {
     try {
       const v = JSON.parse(ls('pe.view'));
       if (!v || v.token !== token || v.lang !== I18N.lang) return;
       myId = v.id; clockSkew = v.skew; snap = v.snap; journal = snap.log || [];
+      panel = v.panel || panel; brokerFloor = v.floor || brokerFloor;
+      fortune = v.fortune || null;   // la courbe est là tout de suite, sinon elle pousse la page en arrivant
+      setView(v.view || 'port');
       render();
+      $('paper').scrollTop = v.top || 0; window.scrollTo(0, v.y || 0);   // on revient là où l'on était
     } catch (e) { snap = null; document.body.classList.add('booting'); }   // vue d'une ancienne version : on attend le serveur
   }
   function showJoin() { document.body.classList.remove('booting'); $('join').className = ''; }
@@ -1515,6 +1519,7 @@
     if ($('j-diff')) $('j-diff').value = ls('pe.diff') || 'expert';
     if (token && myName) {
       $('j-name').value = myName; $('j-salon').value = salon; $('j-pace').value = pace;
+      if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
       restoreView();
       doJoin(myName, salon, pace, function (ok) { if (!ok) { token = null; showJoin(); $('j-msg').textContent = M('Session expirée : reprends ton nom.'); } });
     } else showJoin();   // le formulaire ne s'affiche qu'à qui n'a pas de compagnie
