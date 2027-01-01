@@ -440,3 +440,22 @@ body.ashore.at-broker[data-ship] .peg{background:#4a3a33}
 /* langue */
 .langsw{display:block;margin:8px 0 0 auto;padding:6px 12px;min-height:34px;font:inherit;font-weight:700;background:transparent;color:inherit;border:1px solid currentColor;border-radius:2px;cursor:pointer}
 #join .langsw{margin-top:0}
+
+/* ---------- téléphone : hublot bas, ordres sur quatre colonnes, la fiche reste visible */
+.lift button{flex:1 1 0;min-width:0}
+@media(max-width:859px){
+  #hud .hs{display:none}
+  .lift button{font-size:11px;overflow-wrap:anywhere}.lift button b{font-size:16px}
+  .bulkhead{padding:6px}
+  body .porthole,body[data-ship] .porthole{width:100%;max-width:560px;aspect-ratio:800/340}
+  .lens canvas{object-fit:cover}
+  .peg{padding-top:6px}
+  .clipboard{padding:4px}
+  .sheet{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:2px}
+  .sheet .ohead{display:none}
+  .sheet .order{flex-direction:column;justify-content:center;gap:2px;min-height:52px;padding:4px 1px;font-size:11px;letter-spacing:0}
+  .sheet .order[data-panel="sail"]{flex-direction:row;gap:8px;min-height:44px;font-size:16px;background:#d6bf82}
+  .sheet .order[data-panel="sail"].on{background:var(--navy)}
+  .order svg{width:22px;height:22px}
+}
+@media(max-width:380px){.sheet .order{font-size:10px;padding:4px 0}}

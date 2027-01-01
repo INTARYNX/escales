@@ -26,7 +26,7 @@
     g.fillStyle = '#241d10'; g.font = '700 30px Georgia,serif';
     ['¼', '½', '¾'].forEach(function (s, i) { const p = px((i + 1) / 4, R - 50); g.fillText(s, p[0], p[1]); });
     g.font = '700 25px Georgia,serif'; g.fillText(M('VIDE'), CX - R + 34, CY + 16); g.fillText(M('PLEIN'), CX + R - 40, CY + 16);
-    g.font = 'italic 700 22px Georgia,serif'; g.fillStyle = '#5b4d2f'; g.fillText('soute', CX, CY - 92);
+    g.font = 'italic 700 22px Georgia,serif'; g.fillStyle = '#5b4d2f'; g.fillText(M('soute§cadran'), CX, CY - 92);
     // repère de la route
     if (need > 0) { const a = px(q, R + 8), b = at(q); g.save(); g.translate(a[0], a[1]); g.rotate(b); g.fillStyle = q > 1 ? '#a23b2a' : '#1f4f78'; g.strokeStyle = '#fbf7ea'; g.lineWidth = 3; g.beginPath(); g.moveTo(-22, 0); g.lineTo(18, -15); g.lineTo(18, 15); g.closePath(); g.fill(); g.stroke(); g.restore(); }
     // aiguille

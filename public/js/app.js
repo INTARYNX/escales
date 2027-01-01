@@ -192,7 +192,7 @@
         connect(); resumeNotif();
         if (cb) cb(true);
       })
-      .catch(function () { $('j-msg').textContent = M('Serveur injoignable.'); if (cb) cb(false); });
+      .catch(function () { $('j-msg').textContent = M('Serveur injoignable.'); if (cb) cb(null); });   // null : pas de réponse, false : refus
   }
 
   function act(type, data, cb) {
@@ -209,6 +209,7 @@
     if (!snap) return;
     const m = me();
     document.body.classList.remove('booting');
+    watchShip(m);
     renderHud(m);
     renderChalk(m);
     renderFleet(m);
@@ -220,6 +221,23 @@
     renderPaper(m);
     renderMapInfo(m);
     checkSigned();
+  }
+
+  // le navire choisi vient de partir ou d'arriver : on le dit, et on passe à la suite
+  let watched = null;
+  function watchShip(m) {
+    const s = m && m.ship, before = watched;
+    watched = s ? { uid: s.uid, to: s.trip ? s.trip.to : null } : null;
+    if (!s || !before || before.uid !== s.uid || !before.to === !s.trip) return;
+    if (s.trip) {
+      if (s.agent) return;
+      $('bravo-cv').hidden = true;
+      showPopup(M('CAP SUR ') + portName(s.trip.to).toUpperCase() + M(' !§titre'), s.name + M(' a pris la mer. Arrivée dans ') + fmtDur(etaOf(s.trip) - localNow()) + '.', M('Rien à faire d\'ici là : tu peux fermer le jeu, le navire continue sa route.'), M('BON VENT'), function () { window.scrollTo(0, 0); });
+    } else if (s.port === before.to) {
+      if (panel === 'sail' || panel === 'sea') panel = 'freight';
+      $('bravo-cv').hidden = true;
+      showPopup(M('ARRIVÉ À ') + portName(s.port).toUpperCase() + M(' !§titre'), s.unload ? M('Déchargement : encore ') + fmtDur(s.unload.until - localNow()) + M(', puis ') + fmtInt(s.unload.total) + M(' pièces.') : s.name + M(' est à quai.'), M('Tu peux déjà signer le fret suivant.'), M('CHOISIR LE PROCHAIN FRET'), function () { goPanel('freight'); });
+    }
   }
 
   // bande de la flotte : un bouton par navire, le navire actif est étoilé
@@ -234,7 +252,7 @@
     if (el._sig === sig) return; el._sig = sig;
     let h = '';
     m.ships.forEach(function (s, i) {
-      const where = s.trip ? M('en mer → ') + portName(s.trip.to) + ' (' + Math.round(GAMELIB.progress(s.trip, localNow()) * 100) + ' %)' : (s.laidUp ? M('désarmé§navire') : quayTxt(s) || M('à quai')) + ' · ' + portName(s.port);
+      const where = s.trip ? (s.trip.enter ? M('en rade de ') + portName(s.trip.to) : M('en mer → ') + portName(s.trip.to) + ' (' + Math.round(GAMELIB.progress(s.trip, localNow()) * 100) + ' %)') : (s.laidUp ? M('désarmé§navire') : quayTxt(s) || M('à quai')) + ' · ' + portName(s.port);
       h += '<button data-act="selectship" data-i="' + i + '"' + (m.active === i ? ' class="on" aria-current="true"' : '') + ' title="' + M('Choisir ce navire') + '"><b><span>' + esc(s.name) + '</span><em>' + s.cond + ' %</em></b><i>' + esc(s.model.toLowerCase()) + ' · ' + esc(where) + '</i>' + tankBar(s) + '</button>';
     });
     el.innerHTML = h;
@@ -298,14 +316,14 @@
   function fleetHud(m) {
     if (!m.ships.length) return '';
     const ready = m.ships.filter(canLeave).length, sea = m.ships.filter(function (s) { return s.trip; }).length;
-    if (m.ships.length === 1) return '<span>' + (sea ? (M('navire ') + '<b>' + M('en mer') + '</b>') : ready ? (M('départ ') + '<b>' + M('possible') + '</b>') : (M('navire ') + '<b>' + M('à quai') + '</b>')) + '</span>';
-    return ('<span>' + M('prêts à partir ') + '<b>') + ready + '/' + m.ships.length + '</b>' + (sea ? (M(' · en mer ') + '<b>') + sea + '</b>' : '') + '</span>';
+    if (m.ships.length === 1) return '<span class="hs">' + (sea ? (M('navire ') + '<b>' + M('en mer') + '</b>') : ready ? (M('départ ') + '<b>' + M('possible') + '</b>') : (M('navire ') + '<b>' + M('à quai') + '</b>')) + '</span>';
+    return ('<span class="hs">' + M('prêts à partir ') + '<b>') + ready + '/' + m.ships.length + '</b>' + (sea ? (M(' · en mer ') + '<b>') + sea + '</b>' : '') + '</span>';
   }
   function renderHud(m) {
     if (!m) { $('hud').innerHTML = '<span>…</span>'; return; }
     let h = ('<span>' + M('Jour ') + '<b>') + snap.day + ('</b>' + M(' — encore ')) + fmtDur(dayLeft()) + '</span>' + fleetHud(m) +
       '<span><b>' + fmtInt(m.money) + ('</b>' + M(' pièces') + '</span>');
-    if (m.ship) h += '<span>' + esc(m.ship.name) + (m.ships.length > 1 ? ' (' + (m.active + 1) + '/' + m.ships.length + ')' : '') + (M(' · état ') + '<b>') + m.ship.cond + (' %</b>' + M(' · soute ')) + tankBar(m.ship) + ' <b class="tn">' + tank(m.ship) + '</b>' + (m.ship.laidUp ? (' · <b>' + M('désarmé') + '</b>') : '') + '</span>';
+    if (m.ship) h += '<span class="hs">' + esc(m.ship.name) + (m.ships.length > 1 ? ' (' + (m.active + 1) + '/' + m.ships.length + ')' : '') + (M(' · état ') + '<b>') + m.ship.cond + (' %</b>' + M(' · soute ')) + tankBar(m.ship) + ' <b class="tn">' + tank(m.ship) + '</b>' + (m.ship.laidUp ? (' · <b>' + M('désarmé') + '</b>') : '') + '</span>';
     else h += ('<span>' + M('sans navire') + '</span>');
     if (snap.endAt) h += ('<span>' + M('temps ') + '<b>') + fmtDur(snap.endAt - localNow()) + '</b></span>';
     if (m.debt > 0) h += ('<span>' + M('dette ') + '<b>') + fmtInt(m.debt) + '</b></span>';
@@ -837,7 +855,7 @@
     const ice = !!(tr.ice && tr.told && !tr.ice.done);
     const twin = !!(PE.Field && m.ship && PE.Field.HULLS[m.ship.id] && PE.Field.HULLS[m.ship.id].twin);
     let h = '<h2>' + (tr.enter ? M('À l\'entrée du port') : M('En haute mer')) + '</h2>' + (tr.enter ? '' : aleaHtml(m)) +
-      (tr.enter ? lineHtml(M('Entrée à ') + esc(dest.name), isQuarantined(tr.to) ? ('<span class="tag dem">' + M('quarantaine') + '</span>') : '', M('le navire attend devant le port : entre par la bouche du port, puis garer le navire dans la zone bleue, à l\'arrêt, nez dans le sens de la flèche. Un port maîtrisé donne +1 point de statut. Manquée ou renoncée, la manœuvre laisse le navire aux remorqueurs (') + fmtInt(GAMELIB.TUG_FEE) + M(' pièces), si la caisse le permet.') + (isQuarantined(tr.to) ? M(' Attention : ce port est en quarantaine (fièvre) — le navire risque d\'y être retenu ') + GAMELIB.QUARANTINE_DAYS + ' jours.' : ''), null, '',
+      (tr.enter ? lineHtml(M('Entrée à ') + esc(dest.name), isQuarantined(tr.to) ? ('<span class="tag dem">' + M('quarantaine') + '</span>') : '', M('le navire attend devant le port : entre par la bouche du port, puis garer le navire dans la zone bleue, à l\'arrêt, nez dans le sens de la flèche. Un port maîtrisé donne +1 point de statut. Manquée ou renoncée, la manœuvre laisse le navire aux remorqueurs (') + fmtInt(GAMELIB.TUG_FEE) + M(' pièces), si la caisse le permet.') + (isQuarantined(tr.to) ? M(' Attention : ce port est en quarantaine (fièvre) — le navire risque d\'y être retenu ') + GAMELIB.QUARANTINE_DAYS + M(' jours.') : ''), null, '',
         ('<button class="go" data-enter="1">' + M('PRENDRE LA BARRE') + '</button>') + tugBtn(m, 'entertug'), 'wide') : '') +
       (raft ? lineHtml(M('Naufragé en vue'), '', M('un radeau dérive près du navire : approche-le, puis tiens la même vitesse et le même cap que lui pour le repêcher · prime ') + fmtInt((tr.plan.detail && tr.plan.detail.reward) || 400) + M(' pièces'), null, '',
         ('<button class="go" data-rescue="1">' + M('METTRE LE CAP SUR LE RADEAU') + '</button>'), 'wide') : '') +
@@ -913,7 +931,7 @@
       const label = afford ? M('Acheter — ') + fmtInt(price) + M(' pièces') : M('il manque ') + fmtInt(price - m.money) + M(' pièces');
       return { can: atQuay && afford, label: label };
     }
-    function spec(o) { return o.cap + M(' t · ') + Math.round(GAMELIB.KNOTS * o.speed) + M(' nœuds · autonomie ') + Math.round(o.fuelCap / o.conso) + M(' jours · soute ') + o.fuelCap + M(' u · conso ') + o.conso + '/j'; }
+    function spec(o) { return o.cap + M(' t · ') + Math.round(GAMELIB.KNOTS * o.speed) + M(' nœuds · autonomie ') + Math.round(o.fuelCap / o.conso) + M(' jours · soute ') + o.fuelCap + M(' u · conso ') + o.conso + M('/j'); }
     function row(o, ref, price) {
       const d = deal(price);
       const tags = o.neuf ? ('<span class="tag prod">' + M('neuf · état ')) + o.cond + ' %</span>' : ('<span class="tag dem">' + M('occasion · état ')) + o.cond + ' %</span>';
@@ -1013,7 +1031,7 @@
     h += ('<h3>' + M('Coûts d\'exploitation') + '</h3><div class="note">' + M('Pavillon de ')) + esc(portName(m.home)) + M(' : ×') + I18N.dec((m.flagFactor || 1).toFixed(2)) + M(' sur les coûts (taxes, gestion, sécurité). Les salaires s\'y ajoutent ; tout est débité chaque jour sans journal.') +
       (m.ships && m.ships.length ? (M(' Total : ') + '<b>') + fmtInt(opexDay) + (M(' pièces par jour') + '</b>.') : '') + '</div>';
     (m.ships || []).forEach(function (s) {
-      h += lineHtml(esc(s.name), s.laidUp ? ('<span class="tag dem">' + M('désarmé') + '</span>') : '', M('état ') + s.cond + ' %', fmtInt(s.opex) + '/j', '');
+      h += lineHtml(esc(s.name), s.laidUp ? ('<span class="tag dem">' + M('désarmé') + '</span>') : '', M('état ') + s.cond + ' %', fmtInt(s.opex) + M('/j'), '');
     });
     h += ('<h3>' + M('Banque') + '</h3>') +
       ('<div class="note">' + M('Dette : ') + '<b>') + fmtInt(m.debt) + ('</b>' + M(' pièces · marge de crédit disponible : ') + '<b>') + fmtInt(m.credit) + ('</b>' + M(' pièces · intérêts : ')) + pct + (M(' par jour.') + '</div>');
@@ -1167,7 +1185,7 @@
   function renderMapFleet(m) {
     const el = $('map-fleet'), cur = focusShip(m);
     const html = (m.ships || []).map(function (s) {
-      const where = s.trip ? M('en mer → ') + portName(s.trip.to) : M('à quai · ') + portName(s.port);
+      const where = s.trip ? (s.trip.enter ? M('en rade de ') : M('en mer → ')) + portName(s.trip.to) : M('à quai · ') + portName(s.port);
       return '<button data-focus="' + esc(s.uid) + '"' + (cur && cur.uid === s.uid ? ' class="on"' : '') + '><b>' + esc(s.name) + '</b><i>' + esc(where) + '</i></button>';
     }).join('');
     if (html !== mapFleetSig) { mapFleetSig = html; el.innerHTML = html; }
@@ -1482,6 +1500,13 @@
     $('bravo-sub').innerHTML = n.html;
   }
 
+  // sur téléphone, les ordres montent sous le bandeau et la fiche remplit l'écran
+  function showOrders() {
+    const el = document.querySelector('.clipboard');
+    if (window.innerWidth >= 860 || !el || !el.offsetHeight) { showPaperTop(); return; }
+    window.scrollTo(0, Math.max(0, Math.round(window.scrollY + el.getBoundingClientRect().top - $('topbar').getBoundingClientRect().height - 4)));
+  }
+
   // ---------- démarrage
   function init() {
     I18N.page(document);
@@ -1517,7 +1542,7 @@
         panel = pb.getAttribute('data-panel'); paperSig = ''; sellAsk = null;
         // le courtier se visite depuis un navire à quai : si l'actif est en mer, on passe à un autre
         if (panel === 'ship' && me() && me().trip) { const k = me().ships.findIndex(function (s) { return !s.trip; }); if (k >= 0) act('selectship', { i: k }); }
-        render(); if (document.body.classList.contains('ashore')) window.scrollTo(0, 0); else showPaperTop(); return; }
+        render(); if (document.body.classList.contains('ashore')) window.scrollTo(0, 0); else showOrders(); return; }
       if (e.target.closest('[data-leave]')) { panel = aboard(me()); paperSig = ''; render(); window.scrollTo(0, 0); return; }
       const td = e.target.closest('[data-todo]');
       if (td) {
@@ -1610,7 +1635,14 @@
       $('j-name').value = myName; $('j-salon').value = salon; $('j-pace').value = pace;
       if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
       restoreView();
-      doJoin(myName, salon, pace, function (ok) { if (!ok) { token = null; showJoin(); $('j-msg').textContent = M('Session expirée : reprends ton nom.'); } });
+      // serveur qui redémarre ou réseau coupé : on garde la partie à l'écran et on réessaie, sans jamais proposer de refaire une compagnie
+      const enter = function () {
+        doJoin(myName, salon, pace, function (ok) {
+          if (ok === null) { toast(M('Serveur injoignable.')); setTimeout(enter, 3000); }
+          else if (!ok) { token = null; showJoin(); $('j-msg').textContent = M('Session expirée : reprends ton nom.'); }
+        });
+      };
+      enter();
     } else showJoin();   // le formulaire ne s'affiche qu'à qui n'a pas de compagnie
     window.addEventListener('pagehide', keepView);
     document.addEventListener('visibilitychange', function () { if (document.hidden) keepView(); });

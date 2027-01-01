@@ -1031,7 +1031,7 @@
       p.ships.push({ uid: uid, nom: this.baptize(uid + p.id), id: offer.id, name: offer.name, cond: offer.cond, fuel: offer.fuelCap, port: where, trip: null, contract: null, time: null, laidUp: false, lastActionDay: 0, trips: 0, actAt: now });
       if (p.ships.length === 1) p.active = 0;
       this.ensureDaily(p);
-      this.addLog('ship', p, p.name + M(' achète un ') + offer.name + M(' d\'état ') + offer.cond + M(' % à ') + offer.price + M(' pièces') + (p.ships.length > 1 ? M(' (flotte : ') + p.ships.length + M(' navires)') : '') + '.');
+      this.addLog('ship', p, p.name + M(' achète un ') + offer.name + M(' d\'état ') + offer.cond + M(' % pour ') + offer.price + M(' pièces') + (p.ships.length > 1 ? M(' (flotte : ') + p.ships.length + M(' navires)') : '') + '.');
       const ship = p.ships[p.ships.length - 1];
       return { ok: true, uid: uid, name: nomOf(ship), model: offer.name, id: offer.id, cond: offer.cond };
     }

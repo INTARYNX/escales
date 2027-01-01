@@ -181,12 +181,12 @@
     for (let k = 0; k < w; k += 2) { g.fillStyle = 'rgba(30,8,0,' + (0.10 + 0.14 * Math.abs(n[(k * 5) & 255])).toFixed(3) + ')'; g.fillRect(x + k, 0, 1, 400); }
     [[x + 12, 12], [628, 12], [x + 12, 388], [628, 388]].forEach(function (p) { ball(g, p[0], p[1], 4, BRASS); });
     const r = Math.min(40, w / 2 - 18);
-    dial(g, cx, 70, r, 'TEMPS');
+    dial(g, cx, 70, r, window.I18N.M('TEMPS§cadran'));
     const a = -Math.PI / 2 + (1 - o.left) * Math.PI * 2;
     g.fillStyle = o.left < 0.25 ? 'rgba(190,40,24,.4)' : 'rgba(40,90,130,.25)';
     g.beginPath(); g.moveTo(cx, 70); g.arc(cx, 70, r * 0.72, a, Math.PI * 1.5); g.closePath(); g.fill();
     needle(g, cx, 70, r * 0.78, a, o.left < 0.25 ? '#b3200f' : '#1c2a3a');
-    dial(g, cx, 190, r, 'NŒUDS');
+    dial(g, cx, 190, r, window.I18N.M('NŒUDS§cadran'));
     needle(g, cx, 190, r * 0.78, Math.PI * 0.75 + clamp(o.speed, 0, 1) * Math.PI * 1.5, '#b3200f');
     // roue de gouvernail
     g.save(); g.translate(cx, 320); g.rotate(o.helm * 0.9);
