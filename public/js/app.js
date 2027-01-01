@@ -1026,10 +1026,18 @@
 
   function paperRepair(m) {
     const sh = m.ship, md = GAMELIB.SHIPS.filter(function (s) { return s.id === sh.id; })[0] || GAMELIB.SHIPS[0];
-    let h = ('<h2>' + M('Révision — ')) + esc(sh.name) + '</h2>' +
-      ('<div class="note">' + M('État : ') + '<b>') + sh.cond + (' %</b>' + M('. L\'état joue sur la vitesse et le navire s\'use à chaque traversée. Choisis le niveau de réparation.') + '</div>') + quayHtml(sh);
-    const from = sh.yard ? sh.yard.cond : sh.cond;
-    if (from >= 100) return h + ('<div class="note">' + M('Navire nickel, rien à réviser.') + '</div>');
+    const yard = sh.yard && localNow() < sh.yard.until ? sh.yard : null, from = yard ? yard.cond : sh.cond;
+    let h = ('<h2>' + M('Révision — ')) + esc(sh.name) + '</h2>';
+    if (yard) {   // déjà au chantier : d'où il part, où il va, quand, et quoi faire en attendant
+      h += '<div class="news">' + M('Le navire est au chantier : sa coque passe de ') + sh.cond + M(' % à ') + yard.cond + ' %. ' + (yard.t0 > localNow() ? M('Les travaux commencent dans ') + fmtDur(yard.t0 - localNow()) + M(' et finissent dans ') : M('Travaux finis dans ')) + fmtDur(yard.until - localNow()) + '.</div>' +
+        quayHtml(Object.assign({}, sh, { yard: null })) + '<div class="note">' + M('Il ne peut pas partir avant.') + (m.contract || sh.time || sh.laidUp ? '' : ' ' + M('En attendant, tu peux déjà choisir son prochain fret.')) + '</div>' +
+        (m.contract || sh.time || sh.laidUp ? '' : '<div class="line"><div class="lb wide"><button class="go" data-panel="freight">' + M('CHOISIR UN FRET') + '</button></div></div>');
+      if (from >= 100) return h;
+      h += '<h3>' + M('Aller plus loin') + '</h3>';
+    } else {
+      h += ('<div class="note">' + M('État : ') + '<b>') + sh.cond + ' %</b>. ' + (from >= 100 ? M('Navire nickel, rien à réviser.') : M('L\'état joue sur la vitesse et le navire s\'use à chaque traversée. Choisis le niveau de réparation.')) + '</div>' + quayHtml(sh);
+      if (from >= 100) return h;
+    }
     [100, 75, 50].forEach(function (t) {
       if (t <= from) return;
       const cost = Math.max(1, Math.round(md.price * (t - from) / 100 * GAMELIB.REPAIR));
@@ -1037,7 +1045,7 @@
       h += lineHtml(t === 100 ? M('Révision complète à 100 %') : M('Révision partielle à ') + t + ' %', '', M('remet l\'état de ') + from + M(' % à ') + t + ' %' + M(' · durée : ') + workTime(sh.yard ? 0.4 * (t - from) : GAMELIB.yardHours(t - from)), fmtInt(cost), t === 100 ? 'high' : '',
         !afford ? why(M('il manque ') + fmtInt(cost - m.money) + M(' pièces')) : '<button class="' + (t === 100 ? 'primary' : 'go') + '" data-act="repair" data-target="' + t + ('">' + M('Réviser à ')) + t + ' % — ' + fmtInt(cost) + (M(' pièces') + '</button>'), 'wide');
     });
-    h += ('<div class="note">' + M('Le chantier prend du temps : le navire ne part pas avant la fin.') + '</div>');
+    if (!yard) h += ('<div class="note">' + M('Le chantier prend du temps : le navire ne part pas avant la fin.') + '</div>');
     return h;
   }
 
