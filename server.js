@@ -18,7 +18,7 @@ const SHARED = path.join(ROOT, 'shared');
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.json': 'application/json; charset=utf-8', '.webmanifest': 'application/manifest+json; charset=utf-8',
-  '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.txt': 'text/plain; charset=utf-8',
+  '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.txt': 'text/plain; charset=utf-8',
 };
 
 // Une fabrique : le serveur est instanciable (tests) au lieu d'être un script à effet de bord.
@@ -280,7 +280,7 @@ function createServer(opts) {
       if (err || !st.isFile()) return json(res, 404, { ok: false, error: 'Introuvable.' });
       const ext = path.extname(file).toLowerCase();
       // pages, scripts et styles sont revérifiés à chaque visite (« private » : Cloudflare ne les garde pas, sinon il impose 4 h) : une mise à jour ne mélange jamais deux versions
-      const fresh = ext !== '.png', since = Date.parse(req.headers['if-modified-since'] || '');
+      const fresh = ext !== '.png' && ext !== '.webp', since = Date.parse(req.headers['if-modified-since'] || '');
       if (since >= Math.floor(st.mtimeMs / 1000) * 1000) { res.writeHead(304, Object.assign({ 'Cache-Control': fresh ? 'private, no-cache' : 'public, max-age=300' }, SECURITY)); return res.end(); }
       res.writeHead(200, Object.assign({
         'Content-Type': MIME[ext] || 'application/octet-stream',

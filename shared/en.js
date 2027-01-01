@@ -1672,6 +1672,8 @@
     'Bonne paie': 'Good pay',
     'content': 'happy',
     'calme§équipage': 'steady',
+    'LENTE': 'SLOW',
+    'TOUTE': 'FULL',
     'Télex radio · météo marine': 'Radio telex · marine weather',
     'Route : ': 'Route: ',
     'Port : ': 'Port: ',

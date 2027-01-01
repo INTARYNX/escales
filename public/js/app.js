@@ -744,16 +744,77 @@
     const say = function (f) { return M('force ') + f + ' (' + GAMELIB.bftName(f) + ')'; }, bad = b >= 8 || (more && n >= 8);
     return '<div class="note' + (bad ? ' warn' : '') + ('">' + M('Vent aujourd\'hui : ')) + say(b) + (more ? M('. Demain : ') + say(n) : '') + '.' + (bad ? M(' Ralentir épargne la coque.') : '') + (b >= 10 ? M(' La tempête fait perdre un tiers de la route.') : '') + '</div>';
   }
-  // réglage de la vitesse, au nœud près : au départ comme en route
+  // réglage de la vitesse, au nœud près, au départ comme en route : le transmetteur d'ordres de la passerelle.
+  // Le levier donne l'ordre et sa case s'éclaire ; en route, l'aiguille rouge répond avec l'allure actuelle de la machine.
+  // Laiton, émail et bois sont peints par tools/make-telegraph.py, dans le même repère : 340×372, axe en (170, 186).
+  const TELE = 110;   // les nœuds vont de -110° à +110° autour de la verticale
+  function teleAt(r, deg) { const a = deg * Math.PI / 180; return (170 + r * Math.sin(a)).toFixed(1) + ' ' + (186 - r * Math.cos(a)).toFixed(1); }
+  function teleArc(r, to, sweep) { return ' A' + r + ' ' + r + ' 0 0 ' + sweep + ' ' + teleAt(r, to); }
+  function teleTurn(min, max, kn) { return 'transform:rotate(' + (-TELE + (kn - min + 0.5) * 2 * TELE / (max - min + 1)).toFixed(1) + 'deg)'; }
+  function teleNum(kn) { return '<text class="num" x="156" y="257">' + (kn > 9 ? Math.floor(kn / 10) : '') + '</text><text class="num" x="184" y="257">' + kn % 10 + '</text>'; }
   function speedHtml(key, min, max, def) {
     if (!seaKn || seaKn.key !== key) seaKn = { key: key, kn: def };
-    return ('<div class="speed"><input type="range" id="kn" aria-label="' + M('Vitesse en nœuds') + '" data-key="') + esc(key) + '" min="' + min + '" max="' + max + '" step="1" value="' + seaKn.kn + '">' +
-      '<div class="ends"><span>' + min + (M(' nœuds') + '</span><span>') + max + (M(' nœuds') + '</span></div><div id="kn-out">') + speedCalc(me(), seaKn.kn) + '</div></div>';
+    const n = max - min + 1, step = 2 * TELE / n, m = me(), now = m.trip ? m.trip.plan.knots : null;
+    const img = function (name) { return '<image href="/img/' + name + '.webp" width="340" height="372"/>'; };
+    const word = function (id, from, to, text) {   // gravé dans la lunette : un creux sombre, une arête claire
+      const t = '<textPath href="#' + id + '" startOffset="50%">' + text + '</textPath>';
+      return '<path id="' + id + '" fill="none" d="M' + teleAt(128.5, from) + teleArc(128.5, to, 0) + '"/><text class="engr lit" dy=".9">' + t + '</text><text class="engr">' + t + '</text>';
+    };
+    let cells = '';
+    for (let i = 0; i < n; i++) {
+      const a = -TELE + i * step, b = a + step, t = teleAt(84, a + step / 2).split(' ');
+      cells += '<g data-cell="' + (min + i) + '"' + (min + i === seaKn.kn ? ' class="on"' : '') + '><path d="M' + teleAt(108, a) + teleArc(108, b, 1) + ' L' + teleAt(55, b) + teleArc(55, a, 0) + ' Z"/><text x="' + t[0] + '" y="' + t[1] + '" dy=".35em">' + (min + i) + '</text></g>';
+    }
+    return '<div class="speed"><svg id="kn"' + (n > 9 ? ' class="many"' : '') + ' viewBox="0 0 340 372" role="slider" tabindex="0" aria-label="' + M('Vitesse en nœuds') + '" aria-valuemin="' + min + '" aria-valuemax="' + max + '" aria-valuenow="' + seaKn.kn + '" data-key="' + esc(key) + '">' +
+      '<defs><radialGradient id="t-lamp" gradientUnits="userSpaceOnUse" cx="170" cy="186" r="112"><stop offset=".45" stop-color="#a8480c"/><stop offset=".75" stop-color="#ffc04a"/><stop offset="1" stop-color="#c8640f"/></radialGradient>' +
+      '<linearGradient id="t-glass" x1=".2" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".26"/><stop offset=".6" stop-color="#fff" stop-opacity=".03"/></linearGradient></defs>' +
+      img('telegraph') + cells + word('t-slow', -113, -165, M('LENTE')) + word('t-full', 165, 113, M('TOUTE')) +
+      '<g id="t-num">' + teleNum(seaKn.kn) + '</g><text class="unit" x="170" y="288">' + M('nœuds').toUpperCase() + '</text>' +
+      (now === null ? '' : '<g class="cast"><path class="turn reply" style="' + teleTurn(min, max, now) + '" d="M168 186 L168 143 L163 143 L170 130 L177 143 L172 143 L172 186 Z"/></g>') +
+      '<g class="cast"><g class="turn lever" style="' + teleTurn(min, max, seaKn.kn) + '">' + img('telegraph-lever') + '</g></g>' + img('telegraph-hub') +
+      '<path class="glass" d="M66 166 A106 106 0 0 1 262 134 C210 128 120 138 66 166 Z"/></svg><div id="kn-out">' + speedCalc(m, seaKn.kn) + '</div></div>';
+  }
+  // chaque cran sonne : la cloche du transmetteur
+  let bellCtx = null;
+  function bell() {
+    try {
+      bellCtx = bellCtx || new (window.AudioContext || window.webkitAudioContext)();
+      if (bellCtx.state === 'suspended') bellCtx.resume();
+      const t = bellCtx.currentTime;
+      [[1870, 0.09], [2790, 0.04]].forEach(function (v) {
+        const o = bellCtx.createOscillator(), g = bellCtx.createGain();
+        o.frequency.value = v[0]; g.gain.setValueAtTime(v[1], t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+        o.connect(g); g.connect(bellCtx.destination); o.start(t); o.stop(t + 0.36);
+      });
+    } catch (e) { /* pas de son sur ce navigateur */ }
+  }
+  function setKn(kn) {
+    const el = $('kn'); if (!el) return;
+    const min = Number(el.getAttribute('aria-valuemin')), max = Number(el.getAttribute('aria-valuemax'));
+    kn = Math.max(min, Math.min(max, kn));
+    if (kn === seaKn.kn) return;
+    seaKn = { key: el.getAttribute('data-key'), kn: kn };
+    el.setAttribute('aria-valuenow', kn);
+    el.querySelector('.lever').setAttribute('style', teleTurn(min, max, kn));
+    $('t-num').innerHTML = teleNum(kn);
+    el.querySelectorAll('[data-cell]').forEach(function (c) { c.setAttribute('class', Number(c.getAttribute('data-cell')) === kn ? 'on' : ''); });
+    $('kn-out').innerHTML = speedCalc(me(), kn); drawGauges($('kn-out'));
+    bell();
+  }
+  // la case visée par le doigt : son angle autour de l'axe ; faux si le doigt est sur le moyeu ou la plaque du bas
+  function aimKn(e, start) {
+    const el = $('kn'); if (!el) return false;
+    const r = el.getBoundingClientRect(), x = (e.clientX - r.left) * 340 / r.width - 170, y = 186 - (e.clientY - r.top) * 372 / r.height;
+    const a = Math.atan2(x, y) * 180 / Math.PI;
+    if (start && (Math.hypot(x, y) < 35 || Math.abs(a) > TELE + 15)) return false;
+    const min = Number(el.getAttribute('aria-valuemin')), max = Number(el.getAttribute('aria-valuemax'));
+    setKn(min + Math.floor((a + TELE) / (2 * TELE / (max - min + 1))));
+    return true;
   }
   function pct(n) { return I18N.dec(Math.round(n * 10) / 10); }
   function speedCalc(m, kn) {
     const row = function (k, v) { return '<tr><td>' + k + '</td><td>' + v + '</td></tr>'; };
-    let h = '<div class="kn">' + kn + (' <small>' + M('nœuds') + '</small></div><table>');
+    let h = '<table>';
     if (m.trip) {
       const tr = m.trip, now = localNow(), n = GAMELIB.respeed(tr, now, snap.dayMs, kn);
       if (!n) return '';
@@ -1572,10 +1633,16 @@
     });
     window.addEventListener('resize', function () { if ($('fortune')) drawFortune(me()); });
     document.addEventListener('input', function (e) {
-      if (e.target.id === 'cover') { coverOn = e.target.checked; return; }
+      if (e.target.id === 'cover') coverOn = e.target.checked;
+    });
+    let lever = false;
+    document.addEventListener('pointerdown', function (e) { if (e.target.closest('#kn')) lever = aimKn(e, true); });
+    document.addEventListener('pointermove', function (e) { if (lever) aimKn(e); });
+    ['pointerup', 'pointercancel'].forEach(function (t) { document.addEventListener(t, function () { lever = false; }); });
+    document.addEventListener('keydown', function (e) {
       if (e.target.id !== 'kn') return;
-      seaKn = { key: e.target.getAttribute('data-key'), kn: Number(e.target.value) };
-      $('kn-out').innerHTML = speedCalc(me(), seaKn.kn); drawGauges($('kn-out'));
+      const d = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 }[e.key];
+      if (d) { e.preventDefault(); setKn(seaKn.kn + d); }
     });
     document.addEventListener('click', function (e) {
       const fs = e.target.closest('[data-focus]');
