@@ -240,7 +240,7 @@ body.booting{background:#0d1018}
 body.ashore .cabin{display:flex;flex-direction:column}
 body.ashore .bulkhead,body.ashore .clipboard{display:none}
 body.ashore .scene{display:block;position:relative;border-bottom:4px solid #1a1210;line-height:0}
-#room{display:block;width:100%;height:min(37.5vw,42vh);min-height:140px;object-fit:cover;object-position:50% 50%}
+#room{display:block;width:100%;height:min(53vw,48vh);min-height:140px;object-fit:cover;object-position:50% 50%}
 body.at-broker #room{height:min(57.8vw,46vh);object-position:50% 15%}
 /* navires en vente : portrait à gauche, au-dessus du texte sur téléphone */
 .shipline{display:grid;grid-template-columns:256px 1fr auto;gap:4px 14px;align-items:start;padding:10px 0}
@@ -464,12 +464,11 @@ body[data-ship=conteneur] .porthole::after{background-image:url(/img/window-cont
 
 /* le télex : papier de listing à bandes perforées, frappe de machine, ruban noir et rouge
    tout tient sur une grille de 20px, celle des bandes : ni marge ni filet qui décale une ligne */
-.meteo{width:100%;max-width:560px;padding:20px 24px;color:#23231d;font:700 13px/20px "Courier New",Courier,monospace;text-transform:uppercase;box-shadow:0 5px 9px rgba(0,0,0,.45);
+.meteo{width:100%;max-width:560px;padding:0 24px;color:#23231d;font:700 13px/20px "Courier New",Courier,monospace;text-transform:uppercase;box-shadow:0 5px 9px rgba(0,0,0,.45);
   background:radial-gradient(circle,#4a3a2e 0 3.5px,transparent 4px) left 3px top 0/12px 18px repeat-y,radial-gradient(circle,#4a3a2e 0 3.5px,transparent 4px) right 3px top 0/12px 18px repeat-y,repeating-linear-gradient(transparent 0 20px,rgba(70,110,80,.09) 20px 40px),#ece6d0}
 .meteo h3{margin:0;font:700 13px/20px "Courier New",Courier,monospace;letter-spacing:.04em;text-decoration:underline dashed #6b6754 2px;text-underline-offset:4px}
-.meteo h3:not(:first-child){margin-top:20px}
 .meteo p{margin:0}.meteo ul{list-style:none;margin:0;padding:0}.meteo li{display:flex;gap:8px}.meteo time{flex:0 0 11ch}
-.meteo .bad{color:#8a1f12}.meteo .end{text-align:center;margin:20px 0 0;opacity:.6}
+.meteo .bad{color:#8a1f12}.meteo .end{text-align:center;margin:0;opacity:.6}
 
 /* à quai, chargement en cours : le départ est annoncé, pas proposé */
 .sheet #ord-sail.wait{background:#d9d4c2;color:#5b5546}.sheet #ord-sail.wait svg{opacity:.5}

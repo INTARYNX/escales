@@ -1,11 +1,11 @@
-/* Escales — le bureau de la compagnie et l'entrée du courtier maritime : 1280×240 et 1280×370.
+/* Escales — le bureau de la compagnie et l'entrée du courtier maritime : 1280×340 et 1280×370.
    Ce sont des lieux à terre : le décor occupe toute la largeur (les écrans étroits n'en montrent que le centre, x de 0 à 640).
    Composition d'après les écrans du jeu d'origine : planisphère au mur, bureau d'acajou et fauteuils de cuir ;
    façade de briques, portes ouvertes, tapis rouge et ascenseur. */
 (function () {
   'use strict';
   const M = window.I18N.M;
-  const PE = window.PE, W = 1280, H = 240, OX = 320, lum = PE.lum, css = PE.css, lin = PE.lin, path = PE.path, line = PE.line;
+  const PE = window.PE, W = 1280, H = 340, OX = 320, lum = PE.lum, css = PE.css, lin = PE.lin, path = PE.path, line = PE.line;
   const WALL = [218, 178, 134], MAHO = [150, 78, 44], cache = {};
 
   // plafond à dalles lumineuses, en perspective vers le point de fuite
@@ -34,13 +34,14 @@
   function disc(g, X, Y, z, r, c) { const a = []; for (let k = 0; k < 28; k++) a.push(q(X, Y + Math.sin(k * 0.2244) * r, z + Math.cos(k * 0.2244) * r)); path(g, a, c); }
 
   function office(g) {
-    path(g, [q(118, 30, 0), q(540, 30, 0), q(540, 30, 260), q(118, 30, 260)], lin(g, 0, 0, 0, 30, [[0, [250, 250, 244]], [1, [214, 214, 206]]]));
-    for (let k = 0; k <= 8; k++) { const a = q(118 + k * 52.75, 30, 0), b = q(118 + k * 52.75, 30, 260); line(g, a[0], a[1], b[0], b[1], '#8d8a82', 2); }
-    [0, 52, 104].forEach(function (z) { const a = q(118, 30, z), b = q(540, 30, z); line(g, a[0], a[1], b[0], b[1], '#8d8a82', 1.6); });
-    g.fillStyle = PE.rad(g, 330, 80, 20, 330, [[0, lum(WALL, 1.1)], [1, lum(WALL, 0.82)]]); g.fillRect(118, 30, 422, 130);
-    path(g, [q(118, 30, 0), q(118, 160, 0), q(118, 160, 260), q(118, 30, 260)], lin(g, 0, 0, 118, 0, [[0, lum(WALL, 0.62)], [1, lum(WALL, 0.8)]]));
-    path(g, [q(540, 30, 0), q(540, 160, 0), q(540, 160, 260), q(540, 30, 260)], lin(g, 540, 0, 640, 0, [[0, lum(WALL, 0.92)], [1, lum(WALL, 0.72)]]));
-    path(g, [q(118, 160, 0), q(540, 160, 0), q(540, 160, 260), q(118, 160, 260)], lin(g, 0, 160, 0, 240, [[0, [62, 56, 56]], [1, [40, 36, 40]]]));
+    g.save(); g.translate(0, 50);   // 50 de plus en haut (plafond et mur), 50 en bas (sol, bureau et fauteuils entiers)
+    path(g, [q(118, -6, 0), q(540, -6, 0), q(540, -6, 260), q(118, -6, 260)], lin(g, 0, -50, 0, -6, [[0, [250, 250, 244]], [1, [214, 214, 206]]]));
+    for (let k = 0; k <= 8; k++) { const a = q(118 + k * 52.75, -6, 0), b = q(118 + k * 52.75, -6, 260); line(g, a[0], a[1], b[0], b[1], '#8d8a82', 2); }
+    [0, 52, 104].forEach(function (z) { const a = q(118, -6, z), b = q(540, -6, z); line(g, a[0], a[1], b[0], b[1], '#8d8a82', 1.6); });
+    g.fillStyle = PE.rad(g, 330, 80, 20, 330, [[0, lum(WALL, 1.1)], [1, lum(WALL, 0.82)]]); g.fillRect(118, -6, 422, 166);
+    path(g, [q(118, -6, 0), q(118, 160, 0), q(118, 160, 260), q(118, -6, 260)], lin(g, 0, 0, 118, 0, [[0, lum(WALL, 0.62)], [1, lum(WALL, 0.8)]]));
+    path(g, [q(540, -6, 0), q(540, 160, 0), q(540, 160, 260), q(540, -6, 260)], lin(g, 540, 0, 640, 0, [[0, lum(WALL, 0.92)], [1, lum(WALL, 0.72)]]));
+    path(g, [q(118, 160, 0), q(540, 160, 0), q(540, 160, 260), q(118, 160, 260)], lin(g, 0, 160, 0, 290, [[0, [62, 56, 56]], [1, [40, 36, 40]]]));
     // planisphère encadré : les vraies terres du jeu
     g.fillStyle = 'rgba(40,16,4,.35)'; g.fillRect(226, 42, 222, 96); wood(g, 220, 36, 222, 96, MAHO); g.fillStyle = '#f2ead2'; g.fillRect(227, 43, 208, 82);
     const L = window.LAND, w = 200, h = 74, im = g.createImageData(w, h);
@@ -48,7 +49,7 @@
       const on = L.hr[Math.floor((y + 0.5) / h * L.SH2) * L.SW2 + Math.floor((x + 0.5) / w * L.SW2)], n = PE.noise2(x / 7, y / 7, 3), c = on ? (y < 7 ? [240, 244, 246] : PE.mix([64, 128, 62], [196, 140, 80], PE.smooth(0.45, 0.75, n))) : PE.mix([98, 162, 208], [64, 126, 180], y / h);
       im.data[i] = c[0]; im.data[i + 1] = c[1]; im.data[i + 2] = c[2]; im.data[i + 3] = 255;
     }
-    g.putImageData(im, OX + 231, 47); path(g, [[231, 47], [330, 47], [280, 121], [231, 121]], 'rgba(255,255,255,.10)');
+    g.putImageData(im, OX + 231, 97);   // putImageData ignore la translation path(g, [[231, 47], [330, 47], [280, 121], [231, 121]], 'rgba(255,255,255,.10)');
     // pendule accrochée au mur de gauche : la caisse dépasse du mur, son côté proche se voit de face
     path(g, [q(118, 48, 98), q(118, 106, 98), q(118, 106, 70), q(118, 48, 70)], 'rgba(30,12,4,.35)');
     path(g, [q(118, 44, 94), q(125, 44, 94), q(125, 102, 94), q(118, 102, 94)], css(lum(MAHO, 0.6)));
@@ -75,7 +76,8 @@
     g.save(); g.translate(-8, 0); chair(g, 348, 122, 118, 56);
     path(g, [[196, 164], [500, 164], [566, 200], [130, 200]], lin(g, 130, 164, 566, 200, [[0, lum(MAHO, 1.5)], [0.5, lum(MAHO, 1.12)], [1, lum(MAHO, 0.9)]]));
     for (let k = 0; k < 30; k++) { const t = PE.hash(k, 1, 8), y = 165 + t * 34, x0 = 196 - 66 * t, x1 = 500 + 66 * t, a = x0 + PE.hash(k, 2, 8) * (x1 - x0 - 90); line(g, a, y, a + 30 + PE.hash(k, 3, 8) * 60, y, 'rgba(60,20,6,.35)', 0.8); }
-    g.fillStyle = css(lum(MAHO, 1.7)); g.fillRect(130, 200, 436, 2); g.fillStyle = css(lum(MAHO, 0.75)); g.fillRect(130, 202, 436, 5); wood(g, 146, 207, 404, 33, lum(MAHO, 0.7)); [146, 278, 416, 546].forEach(function (x) { g.fillStyle = css(lum(PE.BRASS, 0.9)); g.fillRect(x, 207, 2, 33); });
+    g.fillStyle = css(lum(MAHO, 1.7)); g.fillRect(130, 200, 436, 2); g.fillStyle = css(lum(MAHO, 0.75)); g.fillRect(130, 202, 436, 5); wood(g, 146, 207, 404, 58, lum(MAHO, 0.7)); [146, 278, 416, 546].forEach(function (x) { g.fillStyle = css(lum(PE.BRASS, 0.9)); g.fillRect(x, 207, 2, 58); });
+    g.fillStyle = 'rgba(0,0,0,.4)'; g.fillRect(140, 265, 416, 6);
     path(g, [[256, 169], [412, 169], [436, 192], [236, 192]], '#1a1a1e'); path(g, [[264, 171], [404, 171], [424, 190], [250, 190]], css([160, 130, 88]));   // sous-main
     path(g, [[318, 172], [352, 174], [350, 184], [314, 182]], '#fbf8ee'); path(g, [[340, 175], [378, 172], [384, 183], [346, 186]], '#eae6d8'); for (let k = 0; k < 4; k++) line(g, 350, 176 + k * 2, 376, 174.6 + k * 2, 'rgba(60,60,80,.4)', 0.6);
     // l'ordinateur de la compagnie : moniteur beige, écran bleu et la courbe de la fortune
@@ -100,7 +102,7 @@
     // porte-stylos
     path(g, [[420, 171], [446, 171], [448, 175], [422, 175]], '#17171b'); g.fillStyle = '#34343c'; g.fillRect(422, 175, 26, 1.5);
     [[429, 422], [440, 446]].forEach(function (p) { line(g, p[0], 172, p[1], 155, '#1c1c22', 2.4); line(g, p[0] + (p[1] - p[0]) * 0.35, 166, p[1], 155, css(lum(PE.BRASS, 1.2)), 1.2); PE.ball(g, p[0], 172, 2, PE.BRASS); });
-    chair(g, 220, 218, 104, 40); chair(g, 476, 218, 104, 40); g.restore();
+    g.restore(); g.restore();
   }
 
   // proportions de l'écran d'origine (640×370) : portes deux fois plus hautes que larges, ascenseur ouvert au fond du hall
