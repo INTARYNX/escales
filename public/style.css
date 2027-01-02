@@ -137,7 +137,7 @@ main{flex:1 1 auto;display:flex;flex-direction:column;width:100%}
 #map-fleet button i{display:block}
 .why{font-weight:700;color:#5f5a4c}
 .coderow{display:flex;gap:6px;margin:4px 0 8px}
-.coderow input{flex:1;min-width:0;font:inherit;font-size:16px;padding:6px 8px;border:2px solid #444444;background:#fff;color:#1c1c1c}
+.coderow input{flex:1;width:0;min-width:0;font:inherit;font-size:16px;padding:6px 8px;border:2px solid #444444;background:#fff;color:#1c1c1c}
 .mapcard{margin:12px 4px 0;background:#262b2e;border:5px solid #6e5a48;color:#e9e5d6;padding:8px 10px;font-size:12px}
 .mapcard h3{margin:0 0 3px;color:#d6bf82;font-size:13px;text-transform:uppercase;letter-spacing:.05em}
 .mapcard .dim{color:#d6dacf}
