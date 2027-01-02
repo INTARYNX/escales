@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   const M = window.I18N.M;
-  const PE = window.PE, BLUE = '#2f5578', DEEP = '#264763', WHITE = '#ffffff', ORANGE = '#d9a671', PX = 2, SH = 132;
+  const PE = window.PE, BLUE = '#2f5578', DEEP = '#264763', WHITE = '#ffffff', ORANGE = '#d9a671', PX = 2;
   // cinq colonnes par signe, bit de poids faible en haut
   const FONT = {};
   ('0 3E5149453E|1 00427F4000|2 4261514946|3 2141454B31|4 1814127F10|5 2745454539|6 3C4A494930|7 0171090503|8 3649494936|9 064949291E|' +
@@ -36,14 +36,16 @@
       ('<div class="note">' + M('Fortune = caisse + valeur de la flotte − dette. Passe le doigt ou la souris sur l\'écran pour lire un jour.') + '</div>') +
       '<details' + (open ? ' open' : '') + ('><summary>' + M('Imprimer les chiffres') + '</summary><table class="ledger">') + pts.slice().reverse().map(function (q) { return '<tr><td>' + q.name + '</td><td>' + num(q.v) + '</td></tr>'; }).join('') + '</table></details>';
 
-    const cv = box.querySelector('canvas'), W = Math.max(120, Math.floor(box.querySelector('.tube').clientWidth / PX)), g = cv.getContext('2d');
+    const cv = box.querySelector('canvas'), W = Math.max(120, Math.floor((box.querySelector('.crtbar').clientWidth - 12) / PX / 4) * 4), SH = W * 3 / 4, g = cv.getContext('2d');
+    // toujours le 4:3 d'un moniteur Amiga, en pixels carrés (12 : la bordure du tube)
     cv.width = W; cv.height = SH; cv.style.width = W * PX + 'px'; cv.style.height = SH * PX + 'px';
     const vs = pts.map(function (q) { return q.v; });
     let lo = Math.min.apply(null, vs), hi = Math.max.apply(null, vs);
     if (hi - lo < Math.max(1000, Math.abs(hi) * 0.05)) { const c = (hi + lo) / 2, r = Math.max(500, Math.abs(hi) * 0.025); lo = c - r; hi = c + r; }
-    const st = Math.max(1, nice(hi - lo, 3)); lo = Math.floor(lo / st + 1e-9) * st; hi = Math.ceil(hi / st - 1e-9) * st;
+    const T = 40, B = SH - 15, v0 = lo, v1 = hi; let st = 1;
+    for (let n = 3; n > 0; n--) { st = Math.max(1, nice(v1 - v0, n)); lo = Math.floor(v0 / st + 1e-9) * st; hi = Math.ceil(v1 / st - 1e-9) * st; if ((hi - lo) / st * 11 <= B - T) break; }   // les graduations ne se touchent pas
     let L = 0; for (let v = lo; v <= hi + st / 2; v += st) L = Math.max(L, width(short(v)));
-    L += 8; const R = W - 6, T = 40, B = SH - 15, x0 = a.x, x1 = Math.max(a.x + 1, z.x);
+    L += 8; const R = W - 6, x0 = a.x, x1 = Math.max(a.x + 1, z.x);
     const X = function (x) { return Math.round(L + (x - x0) / (x1 - x0) * (R - L)); }, Y = function (v) { return Math.round(T + (hi - v) / (hi - lo) * (B - T)); };
 
     function paint(sel) {
@@ -51,7 +53,7 @@
       g.fillStyle = WHITE; g.fillRect(0, 0, W, 11); print(g, M('FORTUNE'), 4, 2, BLUE); print(g, M('JOUR ') + o.day, W - 4, 2, BLUE, true);
       // lignes de lecture : la situation, ou le jour pointé
       const q = sel == null ? z : pts[sel], prev = sel ? pts[sel - 1] : null;
-      print(g, num(q.v) + (W > 150 ? M(' PIECES') : ''), 4, 15, WHITE);
+      print(g, num(q.v) + (W >= 120 ? M(' PIECES') : ''), 4, 15, WHITE);
       if (sel == null) print(g, d ? signed(d) + M(' DEPUIS ') + (W > 200 ? M('LE JOUR ') : M('J')) + Math.floor(a.x) : 'STABLE', 4, 25, ORANGE);
       else print(g, q.name + (prev ? ' ' + signed(q.v - prev.v) : ''), 4, 25, ORANGE);
       // surface tramée sous la courbe, puis graduations en pointillé

@@ -209,7 +209,7 @@ body.booting{background:#0d1018}
 /* bureau : comptes et compte d'exploitation */
 .ledger{width:100%;border-collapse:collapse;font-size:11.5px;margin:4px 0}
 .ledger td{padding:2px 0;border-top:1px dashed #cfcabb}
-.ledger td:first-child{white-space:nowrap}
+.ledger td:first-child{padding-right:8px}.ledger.lex td:first-child{white-space:nowrap}
 .ledger td:last-child{text-align:right;font-weight:800}
 .ledger.lex td{vertical-align:top;padding:5px 0}.ledger.lex td:first-child{font-weight:800;padding-right:10px}.ledger.lex td:last-child{text-align:left;font-weight:400}
 .ledger tr.tot td{border-top:2px solid #2a2d31}
@@ -217,8 +217,8 @@ body.booting{background:#0d1018}
 .ledger .out{color:#7c3410}
 
 /* la fortune : moniteur beige du bureau, écran bleu en gros pixels (public/js/fortune.js) */
-.crt{margin:8px 0 6px;padding:14px 14px 8px;background:linear-gradient(#e2d3b8,#cdb996 55%,#b39c78);border:2px solid #4a3a28;box-shadow:inset 2px 2px 0 #f6ead2,inset -2px -2px 0 #8d7755,2px 4px 8px rgba(0,0,0,.4)}
-.tube{position:relative;overflow:hidden;background:#2f5578;border:6px solid #2c2620;border-radius:10px/8px;box-shadow:0 0 0 2px #8d7755,1px 1px 0 3px #f6ead2;line-height:0}
+.crt{max-width:524px;margin:8px auto 6px;padding:14px 14px 8px;background:linear-gradient(#e2d3b8,#cdb996 55%,#b39c78);border:2px solid #4a3a28;box-shadow:inset 2px 2px 0 #f6ead2,inset -2px -2px 0 #8d7755,2px 4px 8px rgba(0,0,0,.4)}
+.tube{width:fit-content;margin:0 auto;position:relative;overflow:hidden;background:#2f5578;border:6px solid #2c2620;border-radius:10px/8px;box-shadow:0 0 0 2px #8d7755,1px 1px 0 3px #f6ead2;line-height:0}
 .tube canvas{display:block;image-rendering:pixelated;touch-action:pan-y;cursor:crosshair;outline-offset:-3px}
 .tube::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(118deg,rgba(255,255,255,.14),transparent 30%),repeating-linear-gradient(rgba(0,0,0,.13) 0 1px,transparent 1px 4px);box-shadow:inset 0 0 22px rgba(0,10,40,.55)}
 .crtbar{display:flex;align-items:center;gap:6px;margin-top:9px;min-height:26px}
