@@ -613,15 +613,23 @@
   }
   function resumeHtml() {
     return '<h3>' + M('Reprendre sur un autre appareil') + '</h3><div class="note">' + M('Saisis ce code sur ton autre PC ou téléphone, à l\'accueil. Il donne la main sur ta compagnie : garde-le pour toi.') + '</div>' +
-      '<div class="coderow"><input id="my-code" readonly value="' + esc(salon + ':' + token) + '"><button class="go" data-copycode>' + M('Copier') + '</button></div>' +
+      '<div class="coderow"><input id="my-code" readonly value="' + esc(salon + ':' + token) + '"><button class="go" data-copycode>' + M('Copier') + '</button>' +
+      (navigator.share ? '<button class="go" data-sharecode>' + M('Envoyer') + '</button>' : '') + '</div>' +
       '<div class="note">' + M('Ou reprends ici une partie commencée ailleurs :') + '</div>' +
       '<div class="coderow"><input id="in-code" placeholder="' + M('Code de reprise') + '" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="go" data-resume="in-code">' + M('Reprendre§partie') + '</button></div>';
   }
+  // Android annonce parfois une copie qui n'a pas eu lieu : on copie d'abord la sélection, puis par l'API
   function copyCode() {
     const el = $('my-code'); if (!el) return;
+    el.focus(); el.setSelectionRange(0, el.value.length);
+    const byHand = document.execCommand('copy');
     const done = function () { toast(M('Code copié.')); };
-    const byHand = function () { el.focus(); el.select(); if (document.execCommand('copy')) done(); };
-    if (navigator.clipboard) navigator.clipboard.writeText(el.value).then(done, byHand); else byHand();
+    const failed = function () { if (byHand) done(); else toast(M('Copie impossible : appuie longuement sur le code pour le copier.')); };
+    if (navigator.clipboard) navigator.clipboard.writeText(el.value).then(done, failed); else failed();
+  }
+  // le partage du téléphone : message, courriel, note… pour passer le code à un autre appareil
+  function shareCode() {
+    const el = $('my-code'); if (el) navigator.share({ text: el.value }).catch(function () {});
   }
   // code « partie:jeton » : on vérifie auprès du serveur, puis on recharge sur ce capitaine
   function resume(code, msgId) {
@@ -1716,6 +1724,7 @@
         const k = me().ships.findIndex(function (s) { return s.uid === mapFocus; }); if (k >= 0 && k !== me().active) act('selectship', { i: k });
         return; }
       if (e.target.closest('[data-copycode]')) { copyCode(); return; }
+      if (e.target.closest('[data-sharecode]')) { shareCode(); return; }
       const rs = e.target.closest('[data-resume]');
       if (rs) { resume($(rs.getAttribute('data-resume')).value, rs.getAttribute('data-resume') === 'j-code' ? 'j-msg' : null); return; }
       const pb = e.target.closest('[data-panel]');

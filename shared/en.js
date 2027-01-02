@@ -1052,6 +1052,8 @@
     'Un remorqueur perdu': 'A lost tugboat',
     'Des dorades coryphènes en Atlantique': 'Mahi-mahi in the Atlantic',
     'Un ballon météo et sa nacelle': 'A weather balloon and its gondola',
+    'Envoyer': 'Send',
+    'Copie impossible : appuie longuement sur le code pour le copier.': 'Could not copy: long-press the code to copy it.',
     'Télégrammes du jour': 'Today\'s telegrams',
     'Télégrammes, passagers, assurances, divers': 'Telegrams, passengers, insurance, sundries',
     'Un autre navire est arrivé à temps. On a noté que tu étais plus près.': 'Another ship got there in time. It was noted that you were closer.',
