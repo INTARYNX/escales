@@ -162,6 +162,7 @@ nav#tabs button.on{color:var(--gold);font-weight:700}
 .tele b,.tele span{display:block}.tele span{font-size:11.5px;color:#1c1c1c}
 .tele.closed{border-style:dashed;background:#fff;opacity:.9}
 .tele .gone{color:#7c3410;font-weight:700;margin-top:4px}
+.tele .fits{color:#1d5c2a;font-weight:700;margin-top:4px}
 .tele .tb{display:flex;gap:6px;justify-content:flex-end;margin-top:6px}
 .paper .tele button{min-height:36px}
 #join summary{margin-top:10px;font-size:11px;font-weight:700;text-transform:uppercase;cursor:pointer;color:#ffe9c4}

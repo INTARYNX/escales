@@ -95,7 +95,7 @@
   // Difficulté : coûts d'exploitation, intérêts, patience des employés
   const DIFFS = table({
     debutant: { label: M('Débutant'), opex: 0.8,  interest: 0.003, theftDays: 4 },
-    expert:   { label: 'Expert',   opex: 1.0,  interest: 0.004, theftDays: 3 },
+    expert:   { label: M('Normal'),   opex: 1.0,  interest: 0.004, theftDays: 3 },
     genie:    { label: M('Génie'),    opex: 1.25, interest: 0.006, theftDays: 2 },
   });
   // Coûts d'exploitation quotidiens par modèle (taxes, gestion, équipage, sécurité)
@@ -1407,10 +1407,18 @@
       if (p.daily.made || !p.ships.length) return;
       // de préférence le navire actif ; s'il est en mer, un autre navire à quai
       const act = this.shipOf(p);
-      const s = !act.trip ? act : (p.ships.filter(function (x) { return !x.trip; })[0] || act);
+      const free = function (x) { return !x.trip && !x.laidUp; };
+      const s = free(act) ? act : (p.ships.filter(free)[0] || p.ships.filter(function (x) { return !x.trip; })[0] || act);
       const port = s.trip ? null : s.port;
-      p.daily.items = DAILY.generate({ seed: this.seed, day: this.day, pid: p.id, uid: s.uid, port: port,
-        cond: s.cond, fuelPrice: port ? fuelPriceFor(port, this.seed, this.day) : 0, shipPrice: shipModel(s).price });
+      let lon = 0, lat = 0;
+      if (s.trip) {
+        const e = progress(s.trip, this.epoch + (this.day - 1) * this.dayMs), q = WORLD.pointAt(s.trip.pts, e);
+        lon = ((q[0] / WORLD.W * 360) % 360 + 360) % 360 - 180;   // la route peut passer l'antiméridien
+        lat = this.latOf(s.trip, e);
+      }
+      p.daily.items = DAILY.generate({ lon: lon, lat: lat, seed: this.seed, day: this.day, pid: p.id, uid: s.uid, port: port,
+        cond: s.cond, fuelPrice: port ? fuelPriceFor(port, this.seed, this.day) : 0, shipPrice: shipModel(s).price,
+        fuelFree: shipModel(s).fuelCap - fuelAfter(s), chartered: !!s.time, laidUp: !!s.laidUp });
       p.daily.made = true;
       this.rev++;
     }
@@ -1422,6 +1430,7 @@
       if (it.done) return fail(M('Tu as déjà répondu à ce télégramme.'));
       const s = p.ships.filter(function (x) { return x.uid === it.uid; })[0];
       if (!s) return fail(M('Le navire concerné n\'est plus à toi.'));
+      if (yes) Object.assign(it, DAILY.fit(it, s));   // la destination et le prix vus à l'écran
       const md = shipModel(s);
       const roll = DAILY.hash(this.seed + ':sort:' + it.key + ':' + p.id + ':' + it.type) % 100;
       const done = (result) => {
@@ -1444,11 +1453,13 @@
       }
       if (it.cost && p.money < it.cost) return fail(M('Pas assez de pièces : il en faut ') + it.cost + '.');
       if (it.fuel && s.fuel < it.fuel) return fail(M('Réserve trop basse : il faut ') + it.fuel + M(' unités de plus que la route.'));
+      // la soute se mesure avec ce qui est en train d'être livré (le modèle du navire donne la capacité)
+      const why = DAILY.blocker(it, Object.assign({}, s, { fuelCap: md.fuelCap }), p.money);
+      if (why) return fail(why);
       const spend = (n) => { p.money -= n; finOf(p).spend += n; };
       const gain = (n) => { p.money += n; finOf(p).extra += n; p.stats.profit += n; };
       switch (it.type) {
         case 'passager': case 'courrier': case 'caisse': {
-          if (s.laidUp) return fail(M('Navire au repos : il ne part pas.'));
           s.extras = (s.extras || []).concat({ type: it.type, to: it.to, pay: it.pay, roll: roll });
           const what = it.type === 'passager' ? M('un passager embarque') : it.type === 'courrier' ? M('le sac postal est à bord') : M('une caisse sans papiers descend en cale');
           return done(what + M(' pour ') + PORT[it.to].name + '.');
@@ -1488,6 +1499,11 @@
           s.fuel -= it.fuel;
           if (roll < 60) { const n = 400 + (roll * 53) % 801; gain(n); return done(M('l\'épave livre pour ') + n + M(' pièces de cuivre.')); }
           s.cond = Math.max(25, s.cond - 4); return done(M('l\'épave était vide et a raclé la coque (état ') + s.cond + ' %).');
+        }
+        case 'affaire': {
+          const won = roll < 60, n = DAILY.gains(it)[won ? 0 : 1];
+          p.money += n - it.cost; finOf(p).spend += it.cost; finOf(p).extra += n; p.stats.profit += n - it.cost;
+          return done((won ? M('l’affaire rapporte ') : M('l’affaire tourne court, il reste ')) + n + M(' pièces.'));
         }
         case 'bouteille': gain(it.pay); return done(M('la bouteille contenait ') + it.pay + M(' pièces.'));
       }

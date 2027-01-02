@@ -2316,3 +2316,51 @@ test('Un navire s\'achète à tout moment : en mer, il est livré au port d\'att
   assert.equal(p.ships[2].port, home);
   assert.equal(p.active, 0);
 });
+
+test('La journée : passager, sac et caisse suivent la route du navire, payés selon la distance', () => {
+  const c = captain();
+  c.s.contract = { good: 'sel', to: 'rotterdam', qty: 10, rate: 1, total: 10 };
+  tele(c, { type: 'passager', to: 'londres', base: 500, pay: 560 });
+  const seen = DAILY.fit(c.p.daily.items[0], c.s);
+  assert.equal(seen.to, 'rotterdam');
+  ok(c.g, c.id, 'daily', { key: 't', choice: 'yes' });
+  assert.deepEqual([c.s.extras[0].to, c.s.extras[0].pay], [seen.to, seen.pay]);
+});
+
+test('La journée : rien d\'inutile n\'est proposé', () => {
+  for (let day = 1; day <= 40; day++) {
+    const types = DAILY.generate({ seed: 1, day: day, pid: 'p', uid: 's', port: 'hambourg', cond: 100, fuelPrice: 10, shipPrice: 9500, fuelFree: 0, chartered: true }).map((d) => d.type);
+    assert.equal(types.length, DAILY.QUAY_COUNT);
+    assert.ok(!types.some((x) => ['soute', 'chantier', 'rumeur'].includes(x)), types.join());
+  }
+});
+
+test('La journée : ce qui peut encore devenir possible reste affiché', () => {
+  const c = captain();
+  const s = Object.assign({}, c.s, { fuelCap: 440, fuel: 440, laidUp: true });
+  for (const type of ['soute', 'passager']) {
+    const it = { type: type, to: 'londres', price: 5 };
+    assert.equal(DAILY.moot(it, s), '');
+    assert.notEqual(DAILY.blocker(it, s, 1000), '');
+  }
+});
+
+test('La journée : à quai comme en mer, la plupart des télégrammes sont propres à l’endroit', () => {
+  for (const port of require('../shared/world.js').PORTS.map((p) => p.id)) {
+    const items = DAILY.generate({ seed: 1, day: 3, pid: 'p', uid: 's', port: port, cond: 80, fuelPrice: 10, shipPrice: 9500, fuelFree: 100 });
+    assert.equal(items.filter((d) => d.local).length, 2, port);
+    for (const d of items.filter((x) => x.local)) assert.ok(DAILY.describe(d).title.startsWith(DAILY.LOCAL[port][d.type]), port);
+  }
+  assert.equal(DAILY.seaOf(3, 55), 'nord');
+  assert.equal(DAILY.seaOf(90, 5), 'indien');
+  const sea = DAILY.generate({ seed: 1, day: 3, pid: 'p', uid: 's', port: null, lon: 18, lat: 36 });
+  assert.ok(sea.some((d) => d.zone === 'med' && DAILY.describe(d).title === DAILY.SEAS.med[d.type]));
+});
+
+test('La journée : l’affaire du port se paie, puis rapporte plus ou moins', () => {
+  const c = captain();
+  const it = tele(c, { type: 'affaire', local: 1, cost: 200 });
+  const money = c.p.money;
+  ok(c.g, c.id, 'daily', { key: 't', choice: 'yes' });
+  assert.ok(DAILY.gains(it).includes(c.p.money - money + 200));
+});

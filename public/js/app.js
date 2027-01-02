@@ -496,8 +496,14 @@
   }
   // le navire a quitté le port (ou la mer) : on ne peut plus répondre, le télégramme disparaît
   function teleGone(m, it) { const s = m.ships.find(function (x) { return x.uid === it.uid; }); return !s || (it.port ? !!s.trip || s.port !== it.port : !s.trip); }
-  function liveTele(m) { return (m.daily || []).filter(function (d) { return d.done || !teleGone(m, d); }); }
-  function openTele(m) { return liveTele(m).filter(function (d) { return !d.done; }); }
+  function teleShip(m, it) { return m.ships.find(function (x) { return x.uid === it.uid; }); }
+  // ce qui peut encore servir, adapté à la route du navire
+  function liveTele(m) {
+    return (m.daily || []).filter(function (d) { return d.done || (!teleGone(m, d) && !window.DAILY.moot(d, teleShip(m, d))); })
+      .map(function (d) { return d.done ? d : window.DAILY.fit(d, teleShip(m, d)); });
+  }
+  function teleWhy(m, it) { return window.DAILY.blocker(it, teleShip(m, it), m.money); }
+  function openTele(m) { return liveTele(m).filter(function (d) { return !d.done && !teleWhy(m, d); }); }
   function renderBadge(m) {
     const el = $('badge'); if (!el) return;
     const n = m ? todoList(m).filter(function (t) { return t.state !== 'done'; }).length + openTele(m).length : 0;
@@ -549,11 +555,18 @@
     const teles = liveTele(m);
     if (teles.length) {
       h += ('<h3>' + M('Télégrammes du jour') + '</h3><div class="note">' + M('Facultatifs. Ils expirent à la fin de la journée.') + '</div>');
-      teles.forEach(function (it) {
-        const d = window.DAILY.describe(it);
-        h += '<div class="tele' + (it.done ? ' closed' : '') + '"><b>' + esc(d.title) + '</b><span>' + esc(it.done ? (it.result || M('Décliné.')) : d.text) + '</span>';
-        if (!it.done) {
-          h += '<div class="tb"><button data-daily="' + it.key + '" data-choice="no">' + (d.no || M('Sans moi')) + '</button><button class="go" data-daily="' + it.key + '" data-choice="yes">' + d.yes + '</button></div>';
+      // d'abord ceux qu'on peut accepter, puis les autres, puis les réponses déjà données
+      const rank = function (it) { return it.done ? 2 : teleWhy(m, it) ? 1 : 0; };
+      teles.slice().sort(function (a, b) { return rank(a) - rank(b); }).forEach(function (it) {
+        const d = window.DAILY.describe(it), why = it.done ? '' : teleWhy(m, it);
+        const s = teleShip(m, it);
+        h += '<div class="tele' + (it.done || why ? ' closed' : '') + '"><b>' + esc(d.title) + '</b><span>' + esc(it.done ? (it.result || M('Décliné.')) : d.text) + '</span>';
+        if (why) h += '<div class="gone">' + M('Impossible pour l\'instant : ') + esc(why) + '</div>';
+        else if (!it.done && it.to && window.DAILY.heading(s) === it.to) h += '<div class="fits">' + M('✓ Sur ta route.') + '</div>';
+        // la prime de l'équipage se refuse même quand on ne peut pas la payer
+        if (!it.done && (!why || d.no)) {
+          h += '<div class="tb"><button data-daily="' + it.key + '" data-choice="no">' + (d.no || M('Sans moi')) + '</button>' +
+            (why ? '' : '<button class="go" data-daily="' + it.key + '" data-choice="yes">' + d.yes + '</button>') + '</div>';
         }
         h += '</div>';
       });
@@ -1206,7 +1219,7 @@
       h += lineHtml(M('Déménager la compagnie à ') + esc(portName(m.port)), '', M('coûts ×') + I18N.dec(nf.toFixed(2)) + M(' au lieu de ×') + I18N.dec((m.flagFactor || 1).toFixed(2)) + M(' · frais ') + fmtInt(GAMELIB.FLAG_FEE) + M(' pièces'), '−' + fmtInt(GAMELIB.FLAG_FEE), 'high',
         !atQuay ? '' : m.money < GAMELIB.FLAG_FEE ? why(M('il manque ') + fmtInt(GAMELIB.FLAG_FEE - m.money) + M(' pièces')) : '<button class="go" data-act="homeport" data-port="' + m.port + ('">' + M('Déménager ici') + '</button>'), 'wide');
     }
-    h += ('<h3>' + M('Partie') + '</h3><div class="note">' + M('Difficulté : ') + '<b>') + esc(snap.diffLabel || 'Expert') + ('</b>' + M(' · durée : ')) + (snap.minutes ? fmtInt(snap.minutes) + M(' minutes') + (snap.endAt ? M(' — reste ') + fmtDur(snap.endAt - localNow()) : '') : M('illimitée')) + ' · ' + snap.players.length + M(' capitaine') + (snap.players.length > 1 ? 's' : '') + '</div>';
+    h += ('<h3>' + M('Partie') + '</h3><div class="note">' + M('Difficulté : ') + '<b>') + esc(snap.diffLabel || M('Normal')) + ('</b>' + M(' · durée : ')) + (snap.minutes ? fmtInt(snap.minutes) + M(' minutes') + (snap.endAt ? M(' — reste ') + fmtDur(snap.endAt - localNow()) : '') : M('illimitée')) + ' · ' + snap.players.length + M(' capitaine') + (snap.players.length > 1 ? 's' : '') + '</div>';
     return h;
   }
 
