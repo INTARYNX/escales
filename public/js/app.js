@@ -136,8 +136,10 @@
     const m = snap && me(), eff = m ? effPanel(m) : '', kind = eff === 'ship' ? 'broker' : eff === 'office' ? 'office' : '';
     document.body.classList.toggle('ashore', !!kind);
     document.body.classList.toggle('at-broker', kind === 'broker');
-    if (kind && kind !== roomKind) PE.Rooms.draw($('room'), kind);
-    if (kind) { roomKind = kind; $('leave').textContent = m.ship ? M('◀ RETOUR À BORD') : M('◀ SORTIR'); }
+    // le bureau suit la réputation de la compagnie
+    const rank = kind === 'office' ? PE.Offices.level(m.status) : 0, room = kind && kind + rank;
+    if (kind && room !== roomKind) PE.Rooms.draw($('room'), kind, rank);
+    if (kind) { roomKind = room; $('leave').textContent = m.ship ? M('◀ RETOUR À BORD') : M('◀ SORTIR'); }
   }
 
   function connect() {
@@ -1169,6 +1171,11 @@
     return h;
   }
 
+  function officeRankHtml(m) {
+    const n = PE.Offices.level(m.status), next = PE.Offices.LEVELS[n + 1];
+    const name = [M('un local nu'), M('un bureau avec vue'), M('la direction'), M('le salon de l\'armateur')][n];
+    return '<div class="note">' + M('Tes locaux : ') + '<b>' + name + '</b>' + (next ? M('. On déménage à ') + next + M(' points de réputation.') : '.') + '</div>';
+  }
   // Bureau de la compagnie : comptes, compte d'exploitation, coûts d'exploitation, banque, pavillon, salon
   function paperOffice(m) {
     const f = m.fin || {}, atQuay = !m.trip && !!m.port;
@@ -1183,7 +1190,7 @@
       [M('Emprunts reçus'), f.loanIn], [M('Remboursements'), -f.repay],
       [M('Télégrammes, passagers, assurances, divers'), f.extra], [M('Primes, réparations express, dons, amendes'), -f.spend], [M('Grandes affaires'), f.race], [M('Part de l\'agent'), -(f.agent || 0)],
     ];
-    let h = ('<h2>' + M('Bureau — ')) + esc(m.company) + '</h2>' +
+    let h = ('<h2>' + M('Bureau — ')) + esc(m.company) + '</h2>' + officeRankHtml(m) +
       '<div class="line"><div class="lb wide"><button class="go" data-panel="ship">' + M('ACHETER OU VENDRE UN NAVIRE') + '</button></div></div>' +
       ('<div class="note">' + M('Port d\'attache : ') + '<b>') + esc(portName(m.home)) + ('</b>' + M(' · dernier contrôle des comptes : ')) + (age < 60000 ? M('à l\'instant') : M('il y a ') + fmtDur(age) + M('§après')) + '.' +
       (late ? (' <b>' + M('La caisse n\'est plus surveillée : des vols sont possibles chaque jour.') + '</b>') : '') + '</div>';
